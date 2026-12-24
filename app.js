@@ -70,3 +70,16 @@ document.querySelectorAll('form[data-bertahap]').forEach(form => {
   const galat = form.querySelector('fieldset .error');
   tampil(galat ? bagian.indexOf(galat.closest('fieldset')) : 0, false);
 });
+
+// Pilihan untuk melihat password yang sedang diketik.
+document.querySelectorAll('form').forEach(form => {
+  const isian = [...form.querySelectorAll('input[type=password]')];
+  if (!isian.length) return;
+  const label = document.createElement('label');
+  label.className = 'lihat-sandi';
+  const kotak = document.createElement('input');
+  kotak.type = 'checkbox';
+  kotak.addEventListener('change', () => isian.forEach(i => { i.type = kotak.checked ? 'text' : 'password'; }));
+  label.append(kotak, ' Tampilkan password');
+  isian[isian.length - 1].after(label);
+});

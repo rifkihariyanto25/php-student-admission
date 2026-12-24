@@ -16,14 +16,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-halaman_awal('Cek Status');
+halaman_awal('Cek status');
 ?>
 <form method="post" class="form kartu kartu-masuk">
     <h1>Cek status pendaftaran</h1>
     <?= csrf_field() ?>
     <?php if ($err): ?><p class="notice salah" role="alert"><?= e($err) ?></p><?php endif; ?>
     <label for="nomor">Nomor pendaftaran</label>
-    <input type="text" id="nomor" name="nomor" required maxlength="20" placeholder="PSB-2027-0001" autocapitalize="characters" value="<?= e($nomor) ?>">
+    <small id="nomor-bantuan">Ada di bukti pendaftaran. Contoh format: PSB-<?= date('Y') ?>-0001</small>
+    <input type="text" id="nomor" name="nomor" required maxlength="20" aria-describedby="nomor-bantuan" autocapitalize="characters" value="<?= e($nomor) ?>">
     <label for="tanggal_lahir">Tanggal lahir siswa</label>
     <input type="date" id="tanggal_lahir" name="tanggal_lahir" required>
     <button type="submit" class="btn btn-utama">Lihat status</button>

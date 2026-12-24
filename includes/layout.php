@@ -86,7 +86,7 @@ function halaman_akhir(): void
 <footer>
     <div class="container d-flex flex-wrap justify-content-between gap-3">
         <p><strong>SMK Raden Umar Said Kudus</strong><br>Jalan Sukun Raya 9, Besito, Gebog, Kudus, Jawa Tengah 59333</p>
-        <p><?php if (!sudah_login()): ?><a href="<?= $akar ?>admin/login.php">Masuk sebagai admin</a><br><?php endif; ?>&copy; 2020, RPL RUS Web Dev</p>
+        <p><?php if (!sudah_login()): ?><a href="<?= $akar ?>admin/login.php">Masuk panitia</a><br><?php endif; ?>&copy; 2020, RPL RUS Web Dev</p>
     </div>
 </footer>
 <?php endif; ?>

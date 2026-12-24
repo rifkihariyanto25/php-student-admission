@@ -45,6 +45,17 @@ function atur_pendaftaran(bool $buka): void
     jalankan('UPDATE pengaturan SET ditutup = 0, buka = IF(buka > ?, NULL, buka), tutup = IF(tutup < ?, NULL, tutup) WHERE id = 1', [$hari, $hari]);
 }
 
+// 81.00 ditampilkan 81, 82.50 ditampilkan 82,5.
+function nilai_tampil($n): string
+{
+    return $n === null || $n === '' ? '-' : rtrim(rtrim(number_format((float) $n, 2, ',', ''), '0'), ',');
+}
+
+function waktu(string $t): string
+{
+    return tanggal($t) . ', ' . date('H.i', strtotime($t));
+}
+
 function tanggal(?string $t): string
 {
     static $bulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -387,7 +398,7 @@ function ringkasan_data(array $s): void
         'Tempat, tanggal lahir' => trim($s['tempat_lahir'] . ', ' . tanggal($s['tanggal_lahir']), ', '),
         'Jenis kelamin' => DAFTAR_JENIS_KELAMIN[$s['jenis_kelamin']] ?? $s['jenis_kelamin'], 'Agama' => $s['agama'],
         'Alamat' => $s['alamat'], 'Orang tua atau wali' => $s['nama_wali'], 'Nomor HP' => $s['telepon'],
-        'Asal sekolah' => $s['sekolah_asal'], 'Nilai rata-rata' => $s['nilai'], 'Jurusan' => $s['jurusan'],
+        'Asal sekolah' => $s['sekolah_asal'], 'Nilai rata-rata' => $s['nilai'] === null ? null : nilai_tampil($s['nilai']), 'Jurusan' => $s['jurusan'],
     ];
     echo '<dl class="rinci">';
     foreach ($baris as $k => $v) {

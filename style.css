@@ -178,3 +178,31 @@ legend { font-size: 1.2rem; font-weight: 800; }
 .saklar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
 .form .kunci input, .form .kunci select, .form .kunci textarea { background-color: var(--bs-secondary-bg); }
 .sempit > .notice { margin-bottom: 1rem; }
+
+/* Sasaran sentuh minimal 44px */
+footer a, .tabel td a, .berkas a { display: inline-flex; align-items: center; min-height: 44px; }
+.navbar-toggler { min-width: 48px; min-height: 44px; }
+.samping .btn-close { width: 44px; height: 44px; padding: 0; }
+.form label.lihat-sandi, .lihat-sandi { display: flex; align-items: center; gap: .6rem; min-height: 44px; margin: .25rem 0 0; font-weight: 500; cursor: pointer; }
+.lihat-sandi input { width: 20px; height: 20px; }
+
+/* Unggah berkas tidak boleh melebar di ponsel */
+.berkas li, .berkas form { min-width: 0; max-width: 100%; }
+.berkas input[type=file] { flex: 1 1 14rem; min-width: 0; max-width: 100%; }
+
+.saring label.pilihan { flex: 0 0 auto; flex-direction: row; align-items: center; }
+.saring label:has(input[name=nama]) { flex: 3 1 260px; }
+.tabel td.rapat { white-space: nowrap; }
+
+@media (max-width: 767.98px) {
+  .tabel.tumpuk { background: none; border: 0; overflow: visible; }
+  .tumpuk table, .tumpuk tbody, .tumpuk tr, .tumpuk td { display: block; width: 100%; }
+  .tumpuk thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tumpuk tr { background: var(--permukaan); border: 1px solid var(--garis); border-radius: .9rem; padding: .6rem .9rem; margin-bottom: .7rem; }
+  .tumpuk td { border: 0; background: none; box-shadow: none; padding: .2rem 0; }
+  .tumpuk td[data-label] { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; text-align: right; overflow-wrap: anywhere; }
+  .tumpuk td[data-label]::before { content: attr(data-label); color: var(--redup); text-align: left; flex: none; }
+  .tumpuk td.utama { font-weight: 800; }
+}
+@media (min-width: 768px) { .tumpuk td[data-label="Asal sekolah"] { min-width: 11rem; } }
+@media (max-width: 767.98px) { .tumpuk td[data-label="No"] { display: none; } }

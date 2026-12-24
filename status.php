@@ -60,7 +60,7 @@ halaman_awal('Status Pendaftaran');
 
     <section class="kartu">
         <h2>Berkas</h2>
-        <p>Foto JPG, PNG, atau PDF. Maksimal 2 MB per berkas.</p>
+        <p>Foto JPG, PNG, atau PDF. Maksimal 2 MB per berkas. Pilih berkas, lalu tekan Unggah.</p>
         <ul class="berkas">
         <?php foreach (JENIS_BERKAS as $jenis => $label): ?>
             <li>
@@ -70,7 +70,7 @@ halaman_awal('Status Pendaftaran');
                     <form method="post" enctype="multipart/form-data">
                         <?= csrf_field() ?><input type="hidden" name="jenis" value="<?= $jenis ?>">
                         <input type="file" name="berkas" accept=".jpg,.jpeg,.png,.pdf" required aria-label="Berkas <?= e($label) ?>">
-                        <button type="submit" class="btn btn-garis">Unggah <?= e($label) ?></button>
+                        <button type="submit" class="btn btn-garis">Unggah<span class="visually-hidden"> <?= e($label) ?></span></button>
                     </form>
                 <?php endif; ?>
             </li>

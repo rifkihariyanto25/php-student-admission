@@ -22,9 +22,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-halaman_awal('Ganti Password', '../');
+halaman_awal('Ganti password', '../');
 ?>
-<h1>Ganti Password</h1>
+<h1>Ganti password</h1>
 <form method="post" class="form kartu">
     <?= csrf_field() ?>
     <?php if ($err): ?><p class="error" role="alert"><?= e($err) ?></p><?php endif; ?>

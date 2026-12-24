@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $belumAdaAdmin = !mysqli_fetch_row(mysqli_query($db, 'SELECT 1 FROM users LIMIT 1'));
 
-halaman_awal('Login Admin', '../');
+halaman_awal('Masuk panitia', '../');
 ?>
 <form method="post" class="form kartu kartu-masuk">
     <h1>Masuk panitia</h1>

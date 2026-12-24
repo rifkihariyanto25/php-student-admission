@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-halaman_awal('Tambah Pendaftar', '../');
-echo '<h1>Tambah Pendaftar</h1>';
+halaman_awal('Tambah pendaftar', '../');
+echo '<h1>Tambah pendaftar</h1>';
 form_siswa($data, $err, 'Simpan', false);
 halaman_akhir();

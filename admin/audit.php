@@ -10,18 +10,24 @@ $akhir = (int) ceil($total / 50) ?: 1;
 $hal = max(1, min((int) ambil('hal') ?: 1, $akhir));
 $log = semua("SELECT * FROM audit WHERE $syarat ORDER BY id DESC LIMIT 50 OFFSET " . (($hal - 1) * 50), [$pola, $pola, $pola]);
 
-halaman_awal('Log Aktivitas', '../');
+halaman_awal('Log aktivitas', '../');
 ?>
 <h1>Log aktivitas</h1>
 <form method="get" class="saring">
     <label>Cari <input type="search" name="q" value="<?= e($cari) ?>" placeholder="Akun, aksi, atau keterangan"></label>
     <button type="submit" class="btn">Cari</button>
 </form>
-<div class="tabel"><table>
-    <thead><tr><th>Waktu</th><th>Akun</th><th>Aksi</th><th>Keterangan</th><th>Alamat IP</th></tr></thead>
-    <tbody>
-    <?php foreach ($log as $l): ?><tr><td><?= e($l['waktu']) ?></td><td><?= e($l['username']) ?></td><td><?= e($l['aksi']) ?></td><td><?= e($l['detail']) ?></td><td><?= e($l['ip']) ?></td></tr><?php endforeach; ?>
-    <?php if (!$log): ?><tr><td colspan="5">Belum ada catatan.</td></tr><?php endif; ?>
+<div class="tabel tumpuk"><table role="table">
+    <thead role="rowgroup"><tr role="row"><?php foreach (['Aksi', 'Akun', 'Waktu', 'Keterangan', 'Alamat IP'] as $k): ?><th role="columnheader"><?= $k ?></th><?php endforeach; ?></tr></thead>
+    <tbody role="rowgroup">
+    <?php foreach ($log as $l): ?><tr role="row">
+        <td role="cell" class="utama"><?= e(ucfirst($l['aksi'])) ?></td>
+        <td role="cell" data-label="Akun"><?= e($l['username']) ?></td>
+        <td role="cell" data-label="Waktu"><?= e(waktu($l['waktu'])) ?></td>
+        <td role="cell" data-label="Keterangan"><?= e($l['detail'] !== '' ? $l['detail'] : '-') ?></td>
+        <td role="cell" data-label="Alamat IP"><?= e($l['ip']) ?></td>
+    </tr><?php endforeach; ?>
+    <?php if (!$log): ?><tr role="row"><td role="cell" colspan="5"><?php if ($cari !== ''): ?>Tidak ada catatan yang cocok. <a href="audit.php">Hapus pencarian</a><?php else: ?>Belum ada catatan.<?php endif; ?></td></tr><?php endif; ?>
     </tbody>
 </table></div>
 <p class="aksi">

@@ -14,7 +14,7 @@ $halaman = max(1, min((int) ambil('hal') ?: 1, (int) ceil($total / 20) ?: 1));
 $siswa = semua("SELECT s.*, j.nama AS jurusan FROM calon_siswa s LEFT JOIN jurusan j ON j.id = s.jurusan_id WHERE $syarat ORDER BY s.id DESC LIMIT 20 OFFSET " . (($halaman - 1) * 20), $nilai);
 $tautan = fn (int $h) => '?' . e(http_build_query(['q' => $cari, 'status' => $status, 'jurusan' => $jurusan ?: '', 'hal' => $h]));
 
-halaman_awal('Kelola Pendaftar', '../');
+halaman_awal('Kelola pendaftar', '../');
 ?>
 <h1>Kelola pendaftar</h1>
 <form method="get" class="saring">
@@ -24,21 +24,22 @@ halaman_awal('Kelola Pendaftar', '../');
     <button type="submit" class="btn">Cari</button>
     <a class="btn btn-garis" href="form-daftar.php">Tambah baru</a>
 </form>
-<div class="tabel">
-    <table>
-        <thead><tr><th>Nomor</th><th>Nama</th><th>Asal sekolah</th><th>Jurusan</th><th>Nilai</th><th>Status</th></tr></thead>
-        <tbody>
+<?php $disaring = $cari !== '' || $status !== '' || $jurusan; ?>
+<div class="tabel tumpuk">
+    <table role="table">
+        <thead role="rowgroup"><tr role="row"><?php foreach (['Nama', 'Status', 'Jurusan', 'Nilai', 'Asal sekolah', 'Nomor'] as $k): ?><th role="columnheader"><?= $k ?></th><?php endforeach; ?></tr></thead>
+        <tbody role="rowgroup">
         <?php foreach ($siswa as $s): ?>
-            <tr>
-                <td><?= e($s['nomor']) ?></td>
-                <td><a href="detail.php?id=<?= (int) $s['id'] ?>"><?= e($s['nama']) ?></a></td>
-                <td><?= e($s['sekolah_asal']) ?></td>
-                <td><?= e($s['jurusan'] ?? '-') ?></td>
-                <td><?= e($s['nilai'] ?? '-') ?></td>
-                <td><?= lencana($s['status']) ?><?= $s['daftar_ulang'] ? '<br><small>Sudah daftar ulang</small>' : '' ?></td>
+            <tr role="row">
+                <td role="cell" class="utama"><a href="detail.php?id=<?= (int) $s['id'] ?>"><?= e($s['nama']) ?></a></td>
+                <td role="cell" data-label="Status"><span><?= lencana($s['status']) ?><?= $s['daftar_ulang'] ? '<br><small>Sudah daftar ulang</small>' : '' ?></span></td>
+                <td role="cell" data-label="Jurusan"><?= e($s['jurusan'] ?? '-') ?></td>
+                <td role="cell" data-label="Nilai"><?= e(nilai_tampil($s['nilai'])) ?></td>
+                <td role="cell" data-label="Asal sekolah"><?= e($s['sekolah_asal']) ?></td>
+                <td role="cell" data-label="Nomor" class="rapat"><?= e($s['nomor']) ?></td>
             </tr>
         <?php endforeach; ?>
-        <?php if (!$siswa): ?><tr><td colspan="6">Data tidak ditemukan.</td></tr><?php endif; ?>
+        <?php if (!$siswa): ?><tr role="row"><td role="cell" colspan="6"><?php if ($disaring): ?>Tidak ada pendaftar yang cocok. <a href="list-siswa.php">Hapus pencarian dan filter</a><?php else: ?>Belum ada pendaftar.<?php endif; ?></td></tr><?php endif; ?>
         </tbody>
     </table>
 </div>

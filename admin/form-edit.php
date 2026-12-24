@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-halaman_awal('Edit Pendaftar', '../');
-echo '<h1>Edit Pendaftar</h1>';
+halaman_awal('Edit pendaftar', '../');
+echo '<h1>Edit pendaftar</h1>';
 form_siswa($data, $err, 'Simpan perubahan', false);
 halaman_akhir();

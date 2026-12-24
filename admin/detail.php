@@ -23,11 +23,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $berkas = berkas_siswa($id);
-halaman_awal('Detail Pendaftar', '../');
+halaman_awal('Detail pendaftar', '../');
 ?>
-<div class="lebar-sedang">
+<div>
     <h1><?= e($s['nama']) ?></h1>
     <p><?= lencana($s['status']) ?></p>
+    <div class="row g-3">
+    <div class="col-xl-7">
     <section class="kartu">
         <h2>Data</h2>
         <?php ringkasan_data($s); ?>
@@ -41,6 +43,8 @@ halaman_awal('Detail Pendaftar', '../');
             <?php endforeach; ?>
         </ul>
     </section>
+    </div>
+    <div class="col-xl-5">
     <form method="post" class="form kartu">
         <h2>Ubah status</h2>
         <?= csrf_field() ?>
@@ -61,5 +65,7 @@ halaman_awal('Detail Pendaftar', '../');
     <?php if (superadmin()): ?><form method="post" action="hapus.php" data-konfirmasi="Hapus data dan berkas pendaftar ini? Tindakan ini tidak dapat dibatalkan.">
         <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button type="submit" class="btn btn-bahaya">Hapus pendaftar</button>
     </form><?php endif; ?>
+    </div>
+    </div>
 </div>
 <?php halaman_akhir(); ?>
