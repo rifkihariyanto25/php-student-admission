@@ -25,7 +25,10 @@ function folder_berkas(): string
 
 function pengaturan(): array
 {
-    return baris('SELECT * FROM pengaturan WHERE id = 1') ?: ['ditutup' => 0, 'buka' => null, 'tutup' => null, 'diumumkan' => 0, 'daftar_publik' => 1, 'info_daftar_ulang' => ''];
+    $p = baris('SELECT * FROM pengaturan WHERE id = 1') ?: ['ditutup' => 0, 'buka' => null, 'tutup' => null, 'diumumkan' => 0, 'jadwal_umum' => null, 'daftar_publik' => 1, 'info_daftar_ulang' => ''];
+    // Hasil terbuka sendiri saat waktunya tiba, tanpa tombol dan tanpa cron.
+    $p['diumumkan'] = $p['diumumkan'] || ($p['jadwal_umum'] && strtotime($p['jadwal_umum']) <= time());
+    return $p;
 }
 
 function pendaftaran_dibuka(): bool
@@ -394,19 +397,34 @@ function batalkan_keputusan(int $id): void
     jalankan("UPDATE calon_siswa SET status = 'terverifikasi' WHERE id = ? AND status IN ('diterima', 'cadangan', 'ditolak')", [$id]);
 }
 
-// Satu kunci untuk semua siswa, sehingga hasil terbit serentak.
-function atur_pengumuman(bool $buka): void
+// Menyetujui semua usulan sekaligus, lalu membuka hasil sekarang (null) atau pada tanggal yang dipilih.
+function umumkan(?string $jadwal = null): int
 {
-    if ($buka) {
-        $belum = (int) baris("SELECT COUNT(*) AS n FROM calon_siswa WHERE status = 'terverifikasi'")['n'];
-        if ($belum) {
-            throw new AturanDilanggar($belum . ' siswa dengan berkas lengkap belum diputuskan. Selesaikan dulu agar semua hasil terbit bersamaan.');
-        }
-        if (!baris("SELECT 1 FROM calon_siswa WHERE status IN ('diterima', 'cadangan', 'ditolak') LIMIT 1")) {
-            throw new AturanDilanggar('Belum ada keputusan yang dapat diumumkan.');
+    wajib_terkunci();
+    $t = null;
+    if ($jadwal !== null) {
+        $t = DateTime::createFromFormat('!Y-m-d\TH:i', $jadwal);
+        if (!$t || $t->format('Y-m-d\TH:i') !== $jadwal || $t <= new DateTime()) {
+            throw new AturanDilanggar('Isi tanggal dan jam pengumuman yang belum lewat.');
         }
     }
-    jalankan('UPDATE pengaturan SET diumumkan = ? WHERE id = 1', [(int) $buka]);
+    $belum = (int) baris("SELECT COUNT(*) AS n FROM calon_siswa WHERE status = 'terverifikasi' AND usulan = ''")['n'];
+    if ($belum) {
+        throw new AturanDilanggar($belum . ' siswa belum dinilai guru. Selesaikan dulu agar semua hasil terbit bersamaan.');
+    }
+    $antre = array_column(semua("SELECT id FROM calon_siswa WHERE status = 'terverifikasi'"), 'id');
+    $n = $antre ? setujui_usulan($antre) : 0;
+    if (!baris("SELECT 1 FROM calon_siswa WHERE status IN ('diterima', 'cadangan', 'ditolak') LIMIT 1")) {
+        throw new AturanDilanggar('Belum ada keputusan yang dapat diumumkan.');
+    }
+    jalankan('UPDATE pengaturan SET diumumkan = ?, jadwal_umum = ? WHERE id = 1', [$t ? 0 : 1, ($t ?? new DateTime())->format('Y-m-d H:i:00')]);
+    return $n;
+}
+
+// Menyembunyikan hasil lagi dan membatalkan jadwal.
+function kunci_pengumuman(): void
+{
+    jalankan('UPDATE pengaturan SET diumumkan = 0, jadwal_umum = NULL WHERE id = 1');
 }
 
 function tandai_daftar_ulang(int $id, bool $sudah): void

@@ -47,7 +47,8 @@ halaman_awal('Status Pendaftaran');
             <?php if ($s['tes_jadwal'] && !$s['usulan'] && $s['status'] === 'terverifikasi'): ?>
                 <div class="notice peringatan"><strong>Anda dipanggil untuk tes jurusan <?= e($s['jurusan']) ?>.</strong><br>Waktu: <?= e(waktu($s['tes_jadwal'])) ?><br>Tempat: <?= e($s['tes_tempat']) ?><br>Bawa bukti pendaftaran.</div>
             <?php elseif ($s['tes_jadwal']): ?>
-                <p>Tes sudah tercatat. Hasil seleksi diumumkan serentak. Buka halaman ini lagi setelah pengumuman.</p>
+                <?php $jadwalUmum = pengaturan()['jadwal_umum']; ?>
+                <p>Tes sudah tercatat. <?= $jadwalUmum ? 'Hasil diumumkan serentak pada <strong>' . e(waktu($jadwalUmum)) . '</strong> WIB.' : 'Hasil seleksi diumumkan serentak.' ?> Buka halaman ini lagi setelah pengumuman.</p>
             <?php else: ?>
                 <p>Berkas sudah lengkap. Tunggu panggilan tes dari guru jurusan.</p>
             <?php endif; ?>

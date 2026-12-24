@@ -20,8 +20,8 @@ A web application for new student registration, using SMK Raden Umar Said Kudus,
 1. The applicant registers and uploads documents.
 2. The committee checks them: complete, or needs correction with a note.
 3. The teacher of the chosen major calls the applicant for a test, then proposes accepted or not accepted.
-4. The superadmin approves the proposals or returns them to the teacher.
-5. The superadmin unlocks the announcement. Every applicant sees their result at the same moment. The lock refuses to open while anyone with complete documents has no decision.
+4. The superadmin reviews the proposals and may return one to the teacher.
+5. The superadmin sets the announcement date and time, which approves all proposals at once, or publishes immediately. Every applicant sees their result at the same moment, with no cron job needed. Both actions refuse while anyone with complete documents has not been assessed.
 6. Accepted applicants come to re-register and the committee marks them.
 
 Create one account per major on the accounts page, with the role "Guru jurusan".

@@ -5,15 +5,16 @@ wajib_superadmin();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     proses(function () {
         $aksi = input('aksi');
-        if ($aksi === 'umumkan' || $aksi === 'kunci') {
-            atur_pengumuman($aksi === 'umumkan');
-            catat($aksi === 'umumkan' ? 'buka pengumuman' : 'kunci pengumuman');
-            return $aksi === 'umumkan' ? 'Pengumuman dibuka. Semua siswa sekarang dapat melihat hasilnya.' : 'Pengumuman dikunci. Hasil tersembunyi dari siswa.';
+        if ($aksi === 'jadwal' || $aksi === 'umumkan') {
+            $jadwal = $aksi === 'jadwal' ? input('jadwal') : null;
+            $n = umumkan($jadwal);
+            catat($jadwal ? 'jadwalkan pengumuman' : 'buka pengumuman', ($jadwal ? $jadwal . ', ' : '') . $n . ' usulan disetujui');
+            return $n . ' usulan disetujui. ' . ($jadwal ? 'Hasil terbuka otomatis pada ' . waktu(str_replace('T', ' ', $jadwal)) . '.' : 'Semua siswa sekarang dapat melihat hasilnya.');
         }
-        if ($aksi === 'setujui') {
-            $n = setujui_usulan((array) ($_POST['id'] ?? []));
-            catat('setujui usulan', $n . ' siswa');
-            return $n . ' usulan disetujui.';
+        if ($aksi === 'kunci') {
+            kunci_pengumuman();
+            catat('kunci pengumuman');
+            return 'Pengumuman dikunci. Hasil tersembunyi dari siswa.';
         }
         $id = (int) input('id_siswa');
         if ($aksi === 'kembalikan') {
@@ -28,41 +29,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }, 'persetujuan.php');
 }
 
-$umum = (bool) pengaturan()['diumumkan'];
+$p = pengaturan();
+$umum = (bool) $p['diumumkan'];
+$terjadwal = !$umum && $p['jadwal_umum'];
 $pilih = 'SELECT s.*, j.nama AS jurusan FROM calon_siswa s LEFT JOIN jurusan j ON j.id = s.jurusan_id WHERE ';
 $usulan = semua($pilih . "s.status = 'terverifikasi' AND s.usulan <> '' ORDER BY j.nama, s.usulan, s.nama");
 $putus = semua($pilih . "s.status IN ('diterima', 'cadangan', 'ditolak') ORDER BY j.nama, s.status, s.nama");
 $hitung = baris("SELECT COALESCE(SUM(status = 'terverifikasi' AND usulan = ''), 0) AS guru, COALESCE(SUM(status IN ('baru', 'perbaikan')), 0) AS berkas FROM calon_siswa");
-$konfirmasi = 'Umumkan hasil ke semua siswa sekarang?' . ($hitung['berkas'] ? ' Masih ada ' . (int) $hitung['berkas'] . ' pendaftar yang berkasnya belum selesai diperiksa. Mereka belum mendapat hasil.' : '');
+$sisa = $hitung['berkas'] ? ' Masih ada ' . (int) $hitung['berkas'] . ' pendaftar yang berkasnya belum selesai diperiksa. Mereka belum mendapat hasil.' : '';
 
 halaman_awal('Persetujuan', '../');
 ?>
 <h1>Persetujuan dan pengumuman</h1>
-<section class="kartu saklar">
-    <div>
-        <h2>Pengumuman <?= $umum ? 'terbuka' : 'terkunci' ?></h2>
-        <p class="mb-0"><?= $umum ? 'Siswa dapat melihat hasilnya di Cek status.' : 'Siswa belum dapat melihat hasil apa pun.' ?>
-            Menunggu persetujuan: <?= count($usulan) ?>. Menunggu guru: <?= (int) $hitung['guru'] ?>. Sudah diputuskan: <?= count($putus) ?>.</p>
+<section class="kartu">
+    <h2>Pengumuman <?= $umum ? 'terbuka' : ($terjadwal ? 'terjadwal' : 'terkunci') ?></h2>
+    <p><?php if ($umum): ?>Siswa dapat melihat hasilnya di Cek status.<?php elseif ($terjadwal): ?>Semua hasil terbuka otomatis pada <strong><?= e(waktu($p['jadwal_umum'])) ?></strong> WIB.<?php else: ?>Siswa belum dapat melihat hasil apa pun.<?php endif; ?>
+        Usulan guru: <?= count($usulan) ?>. Belum dinilai: <?= (int) $hitung['guru'] ?>. Sudah diputuskan: <?= count($putus) ?>.</p>
+    <?php if (!$umum): ?>
+        <?php if ($terjadwal && ($usulan || $hitung['guru'])): ?><div class="notice peringatan">Ada siswa yang belum diputuskan setelah jadwal dibuat. Jadwalkan ulang agar mereka ikut terumumkan.</div><?php endif; ?>
+        <form method="post" class="saring" data-konfirmasi="<?= e('Setujui semua usulan dan jadwalkan pengumuman?' . $sisa) ?>">
+            <?= csrf_field() ?><input type="hidden" name="aksi" value="jadwal">
+            <label>Tanggal dan jam pengumuman <input type="datetime-local" name="jadwal" required value="<?= $terjadwal ? e(date('Y-m-d\TH:i', strtotime($p['jadwal_umum']))) : '' ?>"></label>
+            <button type="submit" class="btn btn-aksen">Setujui semua dan jadwalkan</button>
+        </form>
+    <?php endif; ?>
+    <div class="aksi">
+        <?php if (!$umum): ?><form method="post" data-konfirmasi="<?= e('Setujui semua usulan dan umumkan sekarang?' . $sisa) ?>"><?= csrf_field() ?><input type="hidden" name="aksi" value="umumkan"><button type="submit" class="btn btn-garis">Setujui semua dan umumkan sekarang</button></form><?php endif; ?>
+        <?php if ($umum || $terjadwal): ?><form method="post" data-konfirmasi="<?= $umum ? 'Kunci kembali? Hasil akan disembunyikan dari siswa.' : 'Batalkan jadwal pengumuman?' ?>"><?= csrf_field() ?><input type="hidden" name="aksi" value="kunci"><button type="submit" class="btn btn-bahaya"><?= $umum ? 'Kunci pengumuman' : 'Batalkan jadwal' ?></button></form><?php endif; ?>
     </div>
-    <form method="post" data-konfirmasi="<?= e($umum ? 'Kunci kembali? Hasil akan disembunyikan dari siswa.' : $konfirmasi) ?>">
-        <?= csrf_field() ?><input type="hidden" name="aksi" value="<?= $umum ? 'kunci' : 'umumkan' ?>">
-        <button type="submit" class="btn <?= $umum ? 'btn-bahaya' : 'btn-aksen' ?>"><?= $umum ? 'Kunci pengumuman' : 'Buka kunci pengumuman' ?></button>
-    </form>
 </section>
 
 <h2>Usulan dari guru</h2>
 <?php if (!$usulan): ?>
     <p class="kartu">Tidak ada usulan yang menunggu. Usulan muncul setelah guru menilai tes.</p>
 <?php else: ?>
-    <form method="post" id="setujui"><?= csrf_field() ?><input type="hidden" name="aksi" value="setujui">
-        <label class="centang-semua" hidden><input type="checkbox" data-semua> Pilih semua</label>
-    </form>
+    <p>Periksa daftarnya. Semua disetujui sekaligus lewat tombol di atas. Kembalikan hanya usulan yang perlu dinilai ulang.</p>
     <div class="tabel tumpuk"><table role="table">
-        <thead role="rowgroup"><tr role="row"><?php foreach (['Pilih', 'Nama', 'Usulan', 'Jurusan', 'Nilai rapor', 'Nilai tes', 'Guru dan catatan', 'Tindakan'] as $k): ?><th role="columnheader"><?= $k ?></th><?php endforeach; ?></tr></thead>
+        <thead role="rowgroup"><tr role="row"><?php foreach (['Nama', 'Usulan', 'Jurusan', 'Nilai rapor', 'Nilai tes', 'Guru dan catatan', 'Tindakan'] as $k): ?><th role="columnheader"><?= $k ?></th><?php endforeach; ?></tr></thead>
         <tbody role="rowgroup">
         <?php foreach ($usulan as $s): ?>
             <tr role="row">
-                <td role="cell"><label class="centang"><input type="checkbox" form="setujui" name="id[]" value="<?= (int) $s['id'] ?>" aria-label="Pilih <?= e($s['nama']) ?>"></label></td>
                 <td role="cell" class="utama"><a href="detail.php?id=<?= (int) $s['id'] ?>"><?= e($s['nama']) ?></a></td>
                 <td role="cell" data-label="Usulan"><?= lencana($s['usulan']) ?></td>
                 <td role="cell" data-label="Jurusan"><?= e($s['jurusan']) ?></td>
@@ -74,7 +80,6 @@ halaman_awal('Persetujuan', '../');
         <?php endforeach; ?>
         </tbody>
     </table></div>
-    <p class="aksi"><button type="submit" form="setujui" class="btn">Setujui yang dicentang</button></p>
 <?php endif; ?>
 
 <h2>Sudah diputuskan</h2>

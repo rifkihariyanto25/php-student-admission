@@ -177,3 +177,6 @@ ALTER TABLE `calon_siswa`
   ADD COLUMN IF NOT EXISTS `usulan_catatan` varchar(500) NOT NULL DEFAULT '',
   ADD COLUMN IF NOT EXISTS `usulan_oleh` varchar(50) NOT NULL DEFAULT '';
 ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `jurusan_id` int(11) NULL;
+
+-- Tanggal dan jam hasil terbuka otomatis untuk semua siswa.
+ALTER TABLE `pengaturan` ADD COLUMN IF NOT EXISTS `jadwal_umum` datetime NULL;
