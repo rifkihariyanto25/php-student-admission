@@ -51,3 +51,21 @@ CREATE TABLE IF NOT EXISTS `percobaan` (
   `waktu` datetime NOT NULL DEFAULT current_timestamp(),
   KEY (`kunci`, `waktu`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Peran akun dan log aktivitas.
+ALTER TABLE `users`
+  ADD COLUMN IF NOT EXISTS `peran` varchar(12) NOT NULL DEFAULT 'admin',
+  ADD COLUMN IF NOT EXISTS `aktif` tinyint(1) NOT NULL DEFAULT 1;
+-- Akun tertua menjadi superadmin jika belum ada superadmin.
+UPDATE `users` SET `peran` = 'superadmin'
+  WHERE `id` = (SELECT `id` FROM (SELECT MIN(`id`) AS `id` FROM `users`) a)
+  AND NOT EXISTS (SELECT 1 FROM (SELECT 1 FROM `users` WHERE `peran` = 'superadmin') b);
+
+CREATE TABLE IF NOT EXISTS `audit` (
+  `id` int(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `waktu` datetime NOT NULL DEFAULT current_timestamp(),
+  `username` varchar(50) NOT NULL,
+  `aksi` varchar(50) NOT NULL,
+  `detail` varchar(200) NOT NULL DEFAULT '',
+  `ip` varchar(45) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

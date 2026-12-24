@@ -17,6 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $err = validasi_siswa($data, false, $id);
     if (!$err) {
         simpan_siswa($data, $id);
+        catat('edit pendaftar', siswa($id)['nomor']);
         flash('Perubahan disimpan.');
         redirect('detail.php?id=' . $id);
     }

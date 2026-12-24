@@ -1,32 +1,26 @@
 <?php
 require_once __DIR__ . '/../includes/layout.php';
 
-// Terbuka hanya untuk admin pertama. Setelah itu wajib login.
-if (mysqli_fetch_row(mysqli_query($db, 'SELECT 1 FROM users LIMIT 1'))) {
-    wajib_login();
+// Terbuka hanya untuk akun pertama (superadmin). Setelah itu hanya superadmin.
+$pertama = !baris('SELECT 1 FROM users LIMIT 1');
+if (!$pertama) {
+    wajib_superadmin();
 }
 
 $username = '';
 $err = [];
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && input('aksi') === 'hapus') {
-    wajib_login();
-    proses(function () {
-        $id = (int) input('id');
-        if ($id === $_SESSION['id']) {
-            throw new AturanDilanggar('Anda tidak dapat menghapus akun sendiri.');
-        }
-        jalankan('DELETE FROM users WHERE id = ?', [$id]);
-        return 'Akun admin dihapus.';
-    }, 'register.php');
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$pertama && input('aksi') !== '') {
+    proses(fn () => ubah_akun((int) input('id'), input('aksi'), input('nilai')), 'register.php');
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
     $username = input('username');
     $password = input('password');
+    $peran = $pertama ? 'superadmin' : (isset(PERAN[input('peran')]) ? input('peran') : 'admin');
 
     if (!preg_match('/^[A-Za-z0-9_.]{3,50}$/', $username)) {
         $err['username'] = 'Username 3 sampai 50 karakter: huruf, angka, titik, atau garis bawah.';
-    } elseif (mysqli_fetch_row(mysqli_execute_query($db, 'SELECT 1 FROM users WHERE username = ?', [$username]))) {
+    } elseif (baris('SELECT 1 FROM users WHERE username = ?', [$username])) {
         $err['username'] = 'Username sudah dipakai.';
     }
     if (strlen($password) < 8) {
@@ -36,17 +30,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$err) {
-        mysqli_execute_query($db, 'INSERT INTO users (username, password) VALUES (?, ?)', [$username, password_hash($password, PASSWORD_DEFAULT)]);
-        flash('Akun admin berhasil dibuat.');
-        redirect(sudah_login() ? 'index.php' : 'login.php');
+        jalankan('INSERT INTO users (username, password, peran) VALUES (?, ?, ?)', [$username, password_hash($password, PASSWORD_DEFAULT), $peran]);
+        catat('akun baru', $username . ' ' . $peran);
+        flash('Akun ' . $username . ' berhasil dibuat.');
+        redirect($pertama ? 'login.php' : 'register.php');
     }
 }
 
 $salah = fn ($k) => isset($err[$k]) ? '<span class="error">' . e($err[$k]) . '</span>' : '';
-halaman_awal('Buat Akun Admin', '../');
+halaman_awal($pertama ? 'Buat Superadmin' : 'Akun', '../');
 ?>
-<h1>Buat Akun Admin</h1>
-<form method="post" class="form">
+<h1><?= $pertama ? 'Buat akun superadmin' : 'Akun panitia dan superadmin' ?></h1>
+<?php if (!$pertama): ?>
+    <p>Panitia mengelola pendaftar dan pengaturan. Superadmin juga mengelola akun, statistik, log, cadangan, dan penghapusan data.</p>
+    <div class="row g-3 mb-4">
+    <?php foreach (semua('SELECT id, username, peran, aktif FROM users ORDER BY username') as $u): $id = (int) $u['id']; $sendiri = $id === $_SESSION['id']; ?>
+        <div class="col-md-6 col-xl-4"><section class="kartu h-100 mb-0">
+            <h2><?= e($u['username']) ?></h2>
+            <p><span class="lencana"><?= e(PERAN[$u['peran']] ?? $u['peran']) ?></span> <span class="lencana <?= $u['aktif'] ? 's-diterima' : 's-ditolak' ?>"><?= $u['aktif'] ? 'Aktif' : 'Nonaktif' ?></span></p>
+            <?php if ($sendiri): ?><p class="mb-0 redup">Akun Anda.</p><?php else:
+                $awal = '<form method="post" class="baris-akun"%s>' . csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="aksi" value="%s">'; ?>
+                <?= sprintf($awal, '', 'peran') ?>
+                    <select name="nilai" aria-label="Peran <?= e($u['username']) ?>"><?php foreach (PERAN as $k => $v): ?><option value="<?= $k ?>"<?= $k === $u['peran'] ? ' selected' : '' ?>><?= $v ?></option><?php endforeach; ?></select>
+                    <button type="submit" class="btn btn-garis">Simpan peran</button></form>
+                <?= sprintf($awal, '', 'sandi') ?>
+                    <input type="password" name="nilai" minlength="8" required autocomplete="new-password" placeholder="Password baru" aria-label="Password baru <?= e($u['username']) ?>">
+                    <button type="submit" class="btn btn-garis">Atur ulang</button></form>
+                <div class="aksi">
+                    <?= sprintf($awal, '', 'aktif') ?><button type="submit" class="btn btn-garis"><?= $u['aktif'] ? 'Nonaktifkan' : 'Aktifkan' ?></button></form>
+                    <?= sprintf($awal, ' data-konfirmasi="Hapus akun ini?"', 'hapus') ?><button type="submit" class="btn btn-bahaya">Hapus</button></form>
+                </div>
+            <?php endif; ?>
+        </section></div>
+    <?php endforeach; ?>
+    </div>
+<?php endif; ?>
+<form method="post" class="form kartu<?= $pertama ? ' kartu-masuk' : '' ?>">
+    <?php if (!$pertama): ?><h2>Akun baru</h2><?php endif; ?>
     <?= csrf_field() ?>
     <label for="username">Username</label>
     <input type="text" id="username" name="username" maxlength="50" required value="<?= e($username) ?>">
@@ -57,16 +77,10 @@ halaman_awal('Buat Akun Admin', '../');
     <label for="confirm_password">Konfirmasi password</label>
     <input type="password" id="confirm_password" name="confirm_password" required autocomplete="new-password">
     <?= $salah('confirm_password') ?>
-    <button type="submit" class="btn">Simpan</button>
+    <?php if (!$pertama): ?>
+        <label for="peran">Peran</label>
+        <select id="peran" name="peran"><?php foreach (PERAN as $k => $v): ?><option value="<?= $k ?>"><?= $v ?></option><?php endforeach; ?></select>
+    <?php endif; ?>
+    <button type="submit" class="btn btn-utama">Simpan</button>
 </form>
-<?php if (sudah_login()): ?>
-    <div class="tabel sempit"><table>
-        <thead><tr><th>Akun admin</th><th>Tindakan</th></tr></thead>
-        <tbody><?php foreach (semua('SELECT id, username FROM users ORDER BY username') as $u): ?>
-            <tr><td><?= e($u['username']) ?></td><td><?php if ((int) $u['id'] !== $_SESSION['id']): ?>
-                <form method="post" data-konfirmasi="Hapus akun admin ini?"><?= csrf_field() ?><input type="hidden" name="aksi" value="hapus"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>"><button type="submit" class="btn btn-garis">Hapus <?= e($u['username']) ?></button></form>
-            <?php else: ?>Akun Anda<?php endif; ?></td></tr>
-        <?php endforeach; ?></tbody>
-    </table></div>
-<?php endif; ?>
 <?php halaman_akhir(); ?>

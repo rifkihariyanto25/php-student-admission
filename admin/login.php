@@ -12,13 +12,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = input('username');
     $password = input('password');
     $blokir = diblokir($username);
-    $user = $blokir ? null : baris('SELECT id, username, password FROM users WHERE username = ?', [$username]);
+    $user = $blokir ? null : baris('SELECT id, username, password, peran FROM users WHERE username = ? AND aktif = 1', [$username]);
 
     if ($user && password_verify($password, $user['password'])) {
         session_regenerate_id(true);
         $_SESSION['loggedin'] = true;
         $_SESSION['id'] = (int) $user['id'];
         $_SESSION['username'] = $user['username'];
+        $_SESSION['peran'] = $user['peran'];
+        catat('masuk');
         redirect('index.php');
     }
     if (!$blokir) {
@@ -32,15 +34,15 @@ $belumAdaAdmin = !mysqli_fetch_row(mysqli_query($db, 'SELECT 1 FROM users LIMIT 
 
 halaman_awal('Login Admin', '../');
 ?>
-<h1>Login Admin</h1>
-<form method="post" class="form">
+<form method="post" class="form kartu kartu-masuk">
+    <h1>Masuk panitia</h1>
     <?= csrf_field() ?>
     <?php if ($err): ?><p class="error" role="alert"><?= e($err) ?></p><?php endif; ?>
     <label for="username">Username</label>
     <input type="text" id="username" name="username" required autocomplete="username" value="<?= e($username) ?>">
     <label for="password">Password</label>
     <input type="password" id="password" name="password" required autocomplete="current-password">
-    <button type="submit" class="btn">Masuk</button>
-    <?php if ($belumAdaAdmin): ?><p>Belum ada akun admin. <a href="register.php">Buat admin pertama</a>.</p><?php endif; ?>
+    <button type="submit" class="btn btn-utama">Masuk</button>
+    <?php if ($belumAdaAdmin): ?><p>Belum ada akun admin. <a href="register.php">Buat akun superadmin</a>.</p><?php endif; ?>
 </form>
 <?php halaman_akhir(); ?>

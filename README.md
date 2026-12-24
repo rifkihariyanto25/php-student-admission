@@ -10,6 +10,7 @@ A web application for new student registration, using SMK Raden Umar Said Kudus,
 - Admin dashboard, search and filters, document review, correction requests, CSV export
 - Ranking by report score within each major quota, result announcement, and re-registration tracking
 - Settings for the registration period, majors, quotas, and the public applicant list
+- Superadmin: accounts and roles, statistics, activity log, database backup, and applicant deletion
 
 ## Flow
 
@@ -29,6 +30,7 @@ A web application for new student registration, using SMK Raden Umar Said Kudus,
 
 - PHP 8.2+ with MySQLi and fileinfo
 - MariaDB (as shipped with XAMPP)
+- Bootstrap 5.3 and the Plus Jakarta Sans font, bundled in `assets/` (no internet needed)
 - HTML, CSS, and a little JavaScript
 
 ## Project Structure
@@ -40,6 +42,7 @@ A web application for new student registration, using SMK Raden Umar Said Kudus,
 | `list-siswa.php` | Public applicant list |
 | `admin/` | Login and data management |
 | `includes/` | Shared layout, form, and helpers |
+| `assets/` | Bootstrap, font, and their licenses |
 | `uploads/` | Uploaded documents (not committed) |
 | `config.php` | Database connection |
 | `psb.sql` | Schema and sample data |
@@ -54,7 +57,7 @@ Prerequisites: PHP 8.2+ and MariaDB, for example through XAMPP.
 2. Create a `psb` database, then import `psb.sql`.
 3. Start Apache and MySQL.
 4. Open `http://localhost/php-student-admission/` in a browser.
-5. Open the login page and create the first admin immediately.
+5. Open the login page and create the first account (superadmin) immediately.
 
 If you already have a database from an earlier version, back it up and import `upgrade.sql`. Very old databases whose `users` table has no primary key also need `upgrade-users.sql` first.
 

@@ -25,10 +25,73 @@ function sudah_login(): bool
 // Dipakai di halaman folder admin/.
 function wajib_login(): void
 {
-    global $db;
-    if (!sudah_login() || !mysqli_fetch_row(mysqli_execute_query($db, 'SELECT 1 FROM users WHERE id = ?', [$_SESSION['id']]))) {
+    // Peran dan status akun dibaca ulang di setiap halaman.
+    $u = sudah_login() ? baris('SELECT peran FROM users WHERE id = ? AND aktif = 1', [$_SESSION['id']]) : null;
+    if (!$u) {
         $_SESSION = [];
         redirect('login.php');
+    }
+    $_SESSION['peran'] = $u['peran'];
+}
+
+const PERAN = ['admin' => 'Panitia', 'superadmin' => 'Superadmin'];
+
+function superadmin(): bool
+{
+    return ($_SESSION['peran'] ?? '') === 'superadmin';
+}
+
+function wajib_superadmin(): void
+{
+    wajib_login();
+    if (!superadmin()) {
+        http_response_code(403);
+        die('Halaman ini hanya untuk superadmin.');
+    }
+}
+
+function catat(string $aksi, string $detail = ''): void
+{
+    jalankan('INSERT INTO audit (username, aksi, detail, ip) VALUES (?, ?, ?, ?)',
+        [$_SESSION['username'] ?? 'pendaftar', $aksi, mb_substr($detail, 0, 200), $_SERVER['REMOTE_ADDR'] ?? 'cli']);
+}
+
+// Akun sendiri tidak dapat diubah dari sini, sehingga selalu tersisa satu superadmin.
+function ubah_akun(int $id, string $aksi, string $nilai = ''): string
+{
+    $u = baris('SELECT username, aktif FROM users WHERE id = ?', [$id]) ?? throw new AturanDilanggar('Akun tidak ditemukan.');
+    if ($id === ($_SESSION['id'] ?? 0)) {
+        throw new AturanDilanggar('Akun sendiri tidak dapat diubah di sini.');
+    }
+    if ($aksi === 'hapus') {
+        jalankan('DELETE FROM users WHERE id = ?', [$id]);
+    } elseif ($aksi === 'peran' && isset(PERAN[$nilai])) {
+        jalankan('UPDATE users SET peran = ? WHERE id = ?', [$nilai, $id]);
+    } elseif ($aksi === 'aktif') {
+        jalankan('UPDATE users SET aktif = 1 - aktif WHERE id = ?', [$id]);
+    } elseif ($aksi === 'sandi' && strlen($nilai) >= 8) {
+        jalankan('UPDATE users SET password = ? WHERE id = ?', [password_hash($nilai, PASSWORD_DEFAULT), $id]);
+    } else {
+        throw new AturanDilanggar($aksi === 'sandi' ? 'Password minimal 8 karakter.' : 'Permintaan tidak dikenal.');
+    }
+    catat('akun ' . $aksi, $u['username'] . ($aksi === 'peran' ? ' ' . $nilai : ''));
+    return 'Akun ' . $u['username'] . ' diperbarui.';
+}
+
+// Cadangan database dalam bentuk SQL. Berkas unggahan disalin terpisah dari folder uploads.
+function cadangan_sql(callable $tulis): void
+{
+    global $db;
+    $tulis("SET NAMES utf8mb4;\n");
+    foreach (['calon_siswa', 'users', 'jurusan', 'berkas', 'pengaturan', 'percobaan', 'audit'] as $t) {
+        $tulis("\nDROP TABLE IF EXISTS `$t`;\n" . baris("SHOW CREATE TABLE `$t`")['Create Table'] . ";\n");
+        if ($t === 'percobaan') {
+            continue;
+        }
+        foreach (mysqli_query($db, "SELECT * FROM `$t`") as $b) {
+            $isi = array_map(fn ($v) => $v === null ? 'NULL' : "'" . mysqli_real_escape_string($db, (string) $v) . "'", $b);
+            $tulis("INSERT INTO `$t` (`" . implode('`, `', array_keys($b)) . "`) VALUES (" . implode(', ', $isi) . ");\n");
+        }
     }
 }
 

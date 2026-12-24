@@ -310,14 +310,14 @@ function form_siswa(array $d, array $err, string $tombol, bool $lengkap = true):
     $salah = fn ($k) => isset($err[$k]) ? '<span class="error">' . e($err[$k]) . '</span>' : '';
     $jurusan = semua('SELECT id, nama FROM jurusan WHERE aktif = 1 OR id = ? ORDER BY nama', [(int) ($d['jurusan_id'] ?? 0)]);
     ?>
-    <form method="post" class="form kartu">
+    <form method="post" class="form kartu" data-bertahap>
         <?= csrf_field() ?>
         <?php if ($err): ?><p class="notice salah" role="alert">Ada isian yang perlu diperbaiki. Lihat tulisan merah.</p><?php endif; ?>
         <fieldset>
             <legend>Data diri</legend>
             <?php
             $isian('nama', 'Nama lengkap', 'type="text" maxlength="64" autocomplete="name"', 'Sesuai ijazah atau akta kelahiran.');
-            $isian('nisn', 'NISN', 'type="text" inputmode="numeric" maxlength="10"', 'Nomor Induk Siswa Nasional, 10 angka. Ada di rapor atau ijazah.');
+            $isian('nisn', 'NISN', 'type="text" inputmode="numeric" maxlength="10" pattern="[0-9]{10}"', 'Nomor Induk Siswa Nasional, 10 angka. Ada di rapor atau ijazah.');
             $isian('tempat_lahir', 'Tempat lahir', 'type="text" maxlength="64"');
             $isian('tanggal_lahir', 'Tanggal lahir', 'type="date"');
             ?>

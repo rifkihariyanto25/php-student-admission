@@ -33,9 +33,10 @@ $berkas = berkas_siswa($id);
 $info = pengaturan()['info_daftar_ulang'];
 halaman_awal('Status Pendaftaran');
 ?>
-<div class="sempit">
+<div class="lebar-sedang">
     <h1>Halo, <?= e($s['nama']) ?></h1>
-    <section class="kartu">
+    <?php tahapan(['Daftar', 'Pemeriksaan', 'Pengumuman', 'Daftar ulang'], $s['daftar_ulang'] && $status === 'diterima' ? 4 : ['baru' => 1, 'perbaikan' => 1, 'terverifikasi' => 2, 'diterima' => 3, 'cadangan' => 2, 'ditolak' => 2][$status]); ?>
+    <section class="kartu kartu-status">
         <p>Nomor pendaftaran: <strong><?= e($s['nomor']) ?></strong></p>
         <p class="status-besar"><?= lencana($status) ?></p>
         <?php if ($status === 'perbaikan'): ?>
@@ -63,8 +64,8 @@ halaman_awal('Status Pendaftaran');
         <ul class="berkas">
         <?php foreach (JENIS_BERKAS as $jenis => $label): ?>
             <li>
-                <strong><?= e($label) ?></strong><br>
-                <?php if (isset($berkas[$jenis])): ?>Sudah diunggah. <a href="berkas.php?id=<?= (int) $berkas[$jenis]['id'] ?>">Lihat</a><?php else: ?>Belum diunggah.<?php endif; ?>
+                <strong><?= e($label) ?></strong>
+                <?php if (isset($berkas[$jenis])): ?><span class="lencana s-diterima">Sudah diunggah</span> <a href="berkas.php?id=<?= (int) $berkas[$jenis]['id'] ?>">Lihat</a><?php else: ?><span class="lencana">Belum diunggah</span><?php endif; ?>
                 <?php if (boleh_diubah($s)): ?>
                     <form method="post" enctype="multipart/form-data">
                         <?= csrf_field() ?><input type="hidden" name="jenis" value="<?= $jenis ?>">

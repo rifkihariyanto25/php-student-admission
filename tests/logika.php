@@ -72,6 +72,23 @@ cek('CSV aman', sel_csv('=1+1') === "'=1+1" && sel_csv('Ani') === 'Ani');
 hapus_siswa($a);
 cek('hapus menghapus berkas', !siswa($a) && count(glob("$folder/*")) === 1);
 
+$_SESSION['id'] = 1;
+jalankan("INSERT INTO users (id, username, password, peran) VALUES (1, 'bos', 'x', 'superadmin'), (2, 'staf', 'x', 'admin')");
+cek('akun sendiri terlindungi', ditolak(fn () => ubah_akun(1, 'hapus'), 'sendiri'));
+ubah_akun(2, 'peran', 'superadmin');
+ubah_akun(2, 'aktif');
+cek('peran dan status akun', baris('SELECT peran, aktif FROM users WHERE id = 2') == ['peran' => 'superadmin', 'aktif' => 0]);
+cek('password pendek ditolak', ditolak(fn () => ubah_akun(2, 'sandi', '123'), 'minimal'));
+cek('log tercatat', (int) baris('SELECT COUNT(*) AS n FROM audit')['n'] === 2);
+
+jalankan("UPDATE calon_siswa SET alamat = ? WHERE id = ?", ["Jl. O'Neil \\ baris\n2; --", $b]);
+$sql = '';
+cadangan_sql(function (string $s) use (&$sql) { $sql .= $s; });
+$sebelum = [semua('SELECT * FROM calon_siswa ORDER BY id'), semua('SELECT * FROM users ORDER BY id')];
+mysqli_multi_query($db, $sql);
+while (mysqli_more_results($db) && mysqli_next_result($db)) {}
+cek('cadangan dapat dipulihkan', $sebelum === [semua('SELECT * FROM calon_siswa ORDER BY id'), semua('SELECT * FROM users ORDER BY id')]);
+
 array_map('unlink', glob("$folder/*"));
 rmdir($folder);
 mysqli_query($induk, "DROP DATABASE $nama");

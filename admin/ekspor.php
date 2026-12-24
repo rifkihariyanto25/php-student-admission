@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/siswa.php';
 wajib_login();
+catat('ekspor CSV');
 
 header('Content-Type: text/csv; charset=utf-8');
 header('Content-Disposition: attachment; filename="pendaftar-' . date('Y-m-d') . '.csv"');

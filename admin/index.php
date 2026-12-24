@@ -3,7 +3,11 @@ require_once __DIR__ . '/../includes/layout.php';
 wajib_login();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    proses(fn () => 'Seleksi selesai. ' . jalankan_seleksi() . ' siswa diterima. Periksa hasilnya, lalu umumkan di Pengaturan.', 'index.php');
+    proses(function () {
+        $n = jalankan_seleksi();
+        catat('seleksi', $n . ' diterima');
+        return 'Seleksi selesai. ' . $n . ' siswa diterima. Periksa hasilnya, lalu umumkan di Pengaturan.';
+    }, 'index.php');
 }
 
 $jumlah = array_column(semua('SELECT status, COUNT(*) AS n FROM calon_siswa GROUP BY status'), 'n', 'status');
@@ -20,10 +24,16 @@ halaman_awal('Ringkasan', '../');
     <?php foreach (STATUS as $k => $v): ?><a href="list-siswa.php?status=<?= $k ?>"><strong><?= (int) ($jumlah[$k] ?? 0) ?></strong><?= e($v) ?></a><?php endforeach; ?>
 </div>
 <h2>Per jurusan</h2>
-<div class="tabel"><table>
-    <thead><tr><th>Jurusan</th><th>Peminat</th><th>Kuota</th><th>Diterima</th><th>Daftar ulang</th></tr></thead>
-    <tbody><?php foreach ($perJurusan as $j): ?><tr><td><?= e($j['nama']) ?></td><td><?= (int) $j['peminat'] ?></td><td><?= (int) $j['kuota'] ?></td><td><?= (int) $j['diterima'] ?></td><td><?= (int) $j['ulang'] ?></td></tr><?php endforeach; ?></tbody>
-</table></div>
+<div class="row g-3 mb-4">
+    <?php foreach ($perJurusan as $j): $persen = $j['kuota'] > 0 ? min(100, (int) round($j['diterima'] / $j['kuota'] * 100)) : 0; ?>
+        <div class="col-md-6 col-xl-4"><section class="kartu h-100 mb-0">
+            <h3><?= e($j['nama']) ?></h3>
+            <p class="mb-2"><strong><?= (int) $j['diterima'] ?></strong> dari <?= (int) $j['kuota'] ?> kursi terisi</p>
+            <div class="progress" role="progressbar" aria-label="Kursi terisi <?= e($j['nama']) ?>" aria-valuenow="<?= $persen ?>" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:<?= $persen ?>%"></div></div>
+            <p class="mt-2 mb-0 redup"><?= (int) $j['peminat'] ?> peminat, <?= (int) $j['ulang'] ?> sudah daftar ulang</p>
+        </section></div>
+    <?php endforeach; ?>
+</div>
 <section class="kartu">
     <h2>Seleksi otomatis</h2>
     <p>Siswa berstatus Berkas lengkap diurutkan per jurusan menurut nilai rapor. Yang masuk kuota menjadi Diterima, sisanya Cadangan.</p>

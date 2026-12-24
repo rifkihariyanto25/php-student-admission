@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 halaman_awal('Cek Status');
 ?>
-<form method="post" class="form kartu">
+<form method="post" class="form kartu kartu-masuk">
     <h1>Cek status pendaftaran</h1>
     <?= csrf_field() ?>
     <?php if ($err): ?><p class="notice salah" role="alert"><?= e($err) ?></p><?php endif; ?>

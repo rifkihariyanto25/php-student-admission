@@ -16,6 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $id ? jalankan('UPDATE jurusan SET nama = ?, kuota = ?, aktif = ? WHERE id = ?', [$nama, $kuota, input('aktif') === '1' ? 1 : 0, $id])
                 : jalankan('INSERT INTO jurusan (nama, kuota) VALUES (?, ?)', [$nama, $kuota]);
+            catat('simpan jurusan', $nama . ' kuota ' . $kuota);
             return 'Jurusan disimpan.';
         }
         $buka = input('buka') ?: null;
@@ -30,6 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         jalankan('UPDATE pengaturan SET buka = ?, tutup = ?, diumumkan = ?, daftar_publik = ?, info_daftar_ulang = ? WHERE id = 1',
             [$buka, $tutup, input('diumumkan') === '1' ? 1 : 0, input('daftar_publik') === '1' ? 1 : 0, mb_substr(input('info_daftar_ulang'), 0, 1000)]);
+        catat('simpan pengaturan', 'pengumuman ' . (input('diumumkan') === '1' ? 'ya' : 'tidak'));
         return 'Pengaturan disimpan.';
     }, 'pengaturan.php');
 }

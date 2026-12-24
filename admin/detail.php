@@ -13,9 +13,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     proses(function () use ($id) {
         if (input('aksi') === 'ulang') {
             tandai_daftar_ulang($id, input('sudah') === '1');
+            catat('daftar ulang', siswa($id)['nomor']);
             return 'Data daftar ulang disimpan.';
         }
         ubah_status($id, input('status'), input('catatan'));
+        catat('ubah status', siswa($id)['nomor'] . ' ' . input('status'));
         return 'Status disimpan.';
     }, 'detail.php?id=' . $id);
 }
@@ -23,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $berkas = berkas_siswa($id);
 halaman_awal('Detail Pendaftar', '../');
 ?>
-<div class="sempit">
+<div class="lebar-sedang">
     <h1><?= e($s['nama']) ?></h1>
     <p><?= lencana($s['status']) ?></p>
     <section class="kartu">
@@ -56,8 +58,8 @@ halaman_awal('Detail Pendaftar', '../');
             <button type="submit" class="btn btn-garis"><?= $s['daftar_ulang'] ? 'Batalkan tanda daftar ulang' : 'Tandai sudah daftar ulang' ?></button>
         </form>
     <?php endif; ?>
-    <form method="post" action="hapus.php" data-konfirmasi="Hapus data dan berkas pendaftar ini? Tindakan ini tidak dapat dibatalkan.">
+    <?php if (superadmin()): ?><form method="post" action="hapus.php" data-konfirmasi="Hapus data dan berkas pendaftar ini? Tindakan ini tidak dapat dibatalkan.">
         <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button type="submit" class="btn btn-bahaya">Hapus pendaftar</button>
-    </form>
+    </form><?php endif; ?>
 </div>
 <?php halaman_akhir(); ?>

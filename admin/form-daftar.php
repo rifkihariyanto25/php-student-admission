@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $err = validasi_siswa($data, false);
     if (!$err) {
         $id = simpan_siswa($data);
+        catat('tambah pendaftar', siswa($id)['nomor']);
         flash('Pendaftar berhasil ditambahkan.');
         redirect('detail.php?id=' . $id);
     }
