@@ -46,7 +46,7 @@ halaman_awal('Pengaturan', '../');
         <?= csrf_field() ?>
         <label for="buka">Pendaftaran dibuka tanggal</label><input type="date" id="buka" name="buka" value="<?= e($p['buka']) ?>">
         <label for="tutup">Ditutup tanggal</label><input type="date" id="tutup" name="tutup" value="<?= e($p['tutup']) ?>">
-        <small>Kosongkan keduanya jika pendaftaran selalu dibuka.</small>
+        <small>Kosongkan keduanya jika pendaftaran selalu dibuka. Untuk menutup seketika, gunakan tombol di halaman Ringkasan.</small>
         <label class="pilihan"><input type="checkbox" name="diumumkan" value="1"<?= $centang($p['diumumkan']) ?>> Umumkan hasil seleksi</label>
         <label class="pilihan"><input type="checkbox" name="daftar_publik" value="1"<?= $centang($p['daftar_publik']) ?>> Tampilkan daftar nama pendaftar ke publik</label>
         <label for="info_daftar_ulang">Petunjuk daftar ulang untuk siswa yang diterima</label>

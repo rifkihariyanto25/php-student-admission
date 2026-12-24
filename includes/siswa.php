@@ -24,14 +24,25 @@ function folder_berkas(): string
 
 function pengaturan(): array
 {
-    return baris('SELECT * FROM pengaturan WHERE id = 1') ?: ['buka' => null, 'tutup' => null, 'diumumkan' => 0, 'daftar_publik' => 1, 'info_daftar_ulang' => ''];
+    return baris('SELECT * FROM pengaturan WHERE id = 1') ?: ['ditutup' => 0, 'buka' => null, 'tutup' => null, 'diumumkan' => 0, 'daftar_publik' => 1, 'info_daftar_ulang' => ''];
 }
 
 function pendaftaran_dibuka(): bool
 {
     $p = pengaturan();
     $hari = date('Y-m-d');
-    return (!$p['buka'] || $hari >= $p['buka']) && (!$p['tutup'] || $hari <= $p['tutup']);
+    return !$p['ditutup'] && (!$p['buka'] || $hari >= $p['buka']) && (!$p['tutup'] || $hari <= $p['tutup']);
+}
+
+// Tombol panitia. Membuka juga menghapus jadwal yang masih membuat pendaftaran tertutup.
+function atur_pendaftaran(bool $buka): void
+{
+    if (!$buka) {
+        jalankan('UPDATE pengaturan SET ditutup = 1 WHERE id = 1');
+        return;
+    }
+    $hari = date('Y-m-d');
+    jalankan('UPDATE pengaturan SET ditutup = 0, buka = IF(buka > ?, NULL, buka), tutup = IF(tutup < ?, NULL, tutup) WHERE id = 1', [$hari, $hari]);
 }
 
 function tanggal(?string $t): string
@@ -293,7 +304,7 @@ function sel_csv(?string $v): string
     return preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v;
 }
 
-function form_siswa(array $d, array $err, string $tombol, bool $lengkap = true): void
+function form_siswa(array $d, array $err, string $tombol, bool $lengkap = true, bool $terkunci = false): void
 {
     $isian = function (string $k, string $label, string $atribut, string $bantuan = '') use ($d, $err, $lengkap) {
         $wajib = $lengkap || !in_array($k, KOLOM_TAMBAHAN, true);
@@ -310,8 +321,9 @@ function form_siswa(array $d, array $err, string $tombol, bool $lengkap = true):
     $salah = fn ($k) => isset($err[$k]) ? '<span class="error">' . e($err[$k]) . '</span>' : '';
     $jurusan = semua('SELECT id, nama FROM jurusan WHERE aktif = 1 OR id = ? ORDER BY nama', [(int) ($d['jurusan_id'] ?? 0)]);
     ?>
-    <form method="post" class="form kartu" data-bertahap>
+    <form method="post" class="form kartu"<?= $terkunci ? '' : ' data-bertahap' ?>>
         <?= csrf_field() ?>
+        <?php if ($terkunci): ?><fieldset disabled class="kunci"><?php endif; ?>
         <?php if ($err): ?><p class="notice salah" role="alert">Ada isian yang perlu diperbaiki. Lihat tulisan merah.</p><?php endif; ?>
         <fieldset>
             <legend>Data diri</legend>
@@ -363,6 +375,7 @@ function form_siswa(array $d, array $err, string $tombol, bool $lengkap = true):
             <?= $salah('jurusan_id') ?>
         </fieldset>
         <button type="submit" class="btn btn-utama"><?= e($tombol) ?></button>
+        <?php if ($terkunci): ?></fieldset><?php endif; ?>
     </form>
     <?php
 }

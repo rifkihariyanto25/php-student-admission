@@ -11,6 +11,7 @@ A web application for new student registration, using SMK Raden Umar Said Kudus,
 - Ranking by report score within each major quota, result announcement, and re-registration tracking
 - Settings for the registration period, majors, quotas, and the public applicant list
 - Superadmin: accounts and roles, statistics, activity log, database backup, and applicant deletion
+- Registration switch: one button on the admin summary page closes or reopens registration; the applicant form stays visible but locked, with a notice
 
 ## Flow
 

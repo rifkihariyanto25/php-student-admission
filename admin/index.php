@@ -4,6 +4,12 @@ wajib_login();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     proses(function () {
+        if (in_array(input('aksi'), ['buka', 'tutup'], true)) {
+            $buka = input('aksi') === 'buka';
+            atur_pendaftaran($buka);
+            catat($buka ? 'buka pendaftaran' : 'tutup pendaftaran');
+            return $buka ? 'Pendaftaran dibuka.' : 'Pendaftaran ditutup. Formulir peserta sekarang terkunci.';
+        }
         $n = jalankan_seleksi();
         catat('seleksi', $n . ' diterima');
         return 'Seleksi selesai. ' . $n . ' siswa diterima. Periksa hasilnya, lalu umumkan di Pengaturan.';
@@ -18,7 +24,17 @@ $p = pengaturan();
 halaman_awal('Ringkasan', '../');
 ?>
 <h1>Ringkasan pendaftaran</h1>
-<p>Pendaftaran <?= pendaftaran_dibuka() ? 'dibuka' : 'ditutup' ?>. Pengumuman <?= $p['diumumkan'] ? 'sudah' : 'belum' ?> ditampilkan.</p>
+<?php $dibuka = pendaftaran_dibuka(); ?>
+<section class="kartu saklar">
+    <div>
+        <h2>Pendaftaran <?= $dibuka ? 'dibuka' : 'ditutup' ?></h2>
+        <p class="mb-0"><?= $dibuka ? 'Calon siswa dapat mengisi dan mengirim formulir.' : 'Formulir peserta terkunci dan tidak dapat dikirim.' ?> Pengumuman <?= $p['diumumkan'] ? 'sudah' : 'belum' ?> ditampilkan.</p>
+    </div>
+    <form method="post" data-konfirmasi="<?= $dibuka ? 'Tutup pendaftaran sekarang? Peserta tidak dapat mengirim formulir sampai dibuka lagi.' : 'Buka pendaftaran sekarang? Jadwal yang sudah lewat atau belum dimulai akan dikosongkan.' ?>">
+        <?= csrf_field() ?><input type="hidden" name="aksi" value="<?= $dibuka ? 'tutup' : 'buka' ?>">
+        <button type="submit" class="btn <?= $dibuka ? 'btn-bahaya' : 'btn-utama' ?>"><?= $dibuka ? 'Tutup pendaftaran' : 'Buka pendaftaran' ?></button>
+    </form>
+</section>
 <div class="angka">
     <a href="list-siswa.php"><strong><?= array_sum($jumlah) ?></strong>Semua pendaftar</a>
     <?php foreach (STATUS as $k => $v): ?><a href="list-siswa.php?status=<?= $k ?>"><strong><?= (int) ($jumlah[$k] ?? 0) ?></strong><?= e($v) ?></a><?php endforeach; ?>

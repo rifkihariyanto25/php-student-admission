@@ -7,6 +7,7 @@ $dibuka = pendaftaran_dibuka();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
     if (!$dibuka) {
+        flash('Gagal: pendaftaran sudah ditutup. Data Anda belum terkirim.');
         redirect('form-daftar.php');
     }
     $data = data_siswa_dari_post();
@@ -30,7 +31,12 @@ if ($dibuka) {
     echo '<p>Semua isian wajib diisi.</p>';
     form_siswa($data, $err, 'Kirim pendaftaran');
 } else {
-    echo '<p class="notice peringatan">Pendaftaran sedang ditutup.</p>';
+    $p = pengaturan();
+    $mulai = !$p['ditutup'] && $p['buka'] && date('Y-m-d') < $p['buka'];
+    echo '<div class="notice peringatan" role="alert"><strong>Formulir pendaftaran sudah ditutup.</strong> ';
+    echo $mulai ? 'Pendaftaran dibuka mulai ' . tanggal($p['buka']) . '.' : 'Isian dan tombol kirim tidak dapat digunakan.';
+    echo ' Sudah mendaftar? <a href="cek-status.php">Cek status pendaftaran</a>.</div>';
+    form_siswa([], [], 'Pendaftaran ditutup', true, true);
 }
 echo '</div>';
 halaman_akhir();

@@ -137,6 +137,8 @@ CREATE TABLE IF NOT EXISTS `pengaturan` (
   `info_daftar_ulang` varchar(1000) NOT NULL DEFAULT ''
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT IGNORE INTO `pengaturan` (`id`) VALUES (1);
+-- Tombol tutup pendaftaran dari panel panitia.
+ALTER TABLE `pengaturan` ADD COLUMN IF NOT EXISTS `ditutup` tinyint(1) NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS `percobaan` (
   `kunci` char(64) NOT NULL,

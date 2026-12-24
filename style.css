@@ -171,3 +171,10 @@ legend { font-size: 1.2rem; font-weight: 800; }
 @media (min-width: 992px) { .samping .samping-isi { height: 100vh; } .tata-admin { background-image: linear-gradient(to right, var(--navy) 260px, transparent 260px); background-repeat: no-repeat; } }
 @media print { .tata-admin { background-image: none; } }
 .samping small { color: #c5d0f5; }
+
+/* Formulir terkunci saat pendaftaran ditutup */
+.form fieldset.kunci { display: contents; }
+.kunci input, .kunci select, .kunci textarea, .kunci button { cursor: not-allowed; opacity: .65; }
+.saklar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
+.form .kunci input, .form .kunci select, .form .kunci textarea { background-color: var(--bs-secondary-bg); }
+.sempit > .notice { margin-bottom: 1rem; }
