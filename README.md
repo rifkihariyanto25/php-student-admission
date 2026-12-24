@@ -4,15 +4,21 @@ A web application for new student registration, using SMK Raden Umar Said Kudus,
 
 ## Features
 
-- Registration form for prospective students
-- List of registered students
-- Admin registration, login, and password change
-- Editing and deleting applicant data through the admin pages
+- Public registration form for prospective students, with server-side validation
+- Public applicant list (name and previous school only)
+- Admin login, password change, and creation of additional admins
+- Search, add, edit, and delete applicant data through the admin pages
+
+## Security
+
+- Prepared statements for all queries that take user input
+- Output escaping and CSRF tokens on every form
+- Admin pages require login. Open registration is available only until the first admin exists.
 
 ## Tech Stack
 
-- PHP with MySQLi
-- MySQL
+- PHP 8.2+ with MySQLi
+- MySQL or MariaDB
 - HTML and CSS
 
 ## Project Structure
@@ -21,22 +27,22 @@ A web application for new student registration, using SMK Raden Umar Said Kudus,
 |---|---|
 | `index.php` | Home page |
 | `form-daftar.php` | Registration form |
-| `list-siswa.php` | Applicant list |
+| `list-siswa.php` | Public applicant list |
 | `admin/` | Login and data management |
+| `includes/` | Shared layout, form, and helpers |
 | `config.php` | Database connection |
 | `psb.sql` | Schema and sample data |
 
 ## Getting Started
 
-Prerequisites: PHP and MySQL, for example through XAMPP.
+Prerequisites: PHP 8.2+ and MySQL, for example through XAMPP.
 
 1. Place the repository inside the `htdocs` folder.
 2. Create a `psb` database, then import `psb.sql`.
 3. Start Apache and MySQL.
-4. Open `http://localhost/PPDB_PAS/` in a browser.
-5. If admin registration fails, set the `id` column of the `users` table as an AUTO_INCREMENT primary key.
+4. Open `http://localhost/php-student-admission/` in a browser.
+5. Open the login page and create the first admin immediately.
 
-## Notes
+If you already have a database from an earlier version, import `upgrade-users.sql` once.
 
-- The edit and delete handlers in the `admin/` folder do not check login status yet.
-- Some queries are built by string concatenation. Use prepared statements if this application is developed further.
+The connection defaults to `root` without a password. Override it with the `DB_HOST`, `DB_USER`, `DB_PASS`, and `DB_NAME` environment variables.

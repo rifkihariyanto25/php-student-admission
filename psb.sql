@@ -41,8 +41,8 @@ CREATE TABLE `calon_siswa` (
 --
 
 INSERT INTO `calon_siswa` (`id`, `nama`, `alamat`, `jenis_kelamin`, `agama`, `sekolah_asal`) VALUES
-(1, 'Danish', 'Jl. Manggis No. 3, Rembang', 'perempuan', 'islam', 'SMPN 3 Rembang'),
-(2, 'Anggarani', 'Jl. Mangga No. 23, Jepara', 'perempuan', 'islam', 'SMPN 2 Jepara');
+(1, 'Danish', 'Jl. Manggis No. 3, Rembang', 'perempuan', 'Islam', 'SMPN 3 Rembang'),
+(2, 'Anggarani', 'Jl. Mangga No. 23, Jepara', 'perempuan', 'Islam', 'SMPN 2 Jepara');
 
 -- --------------------------------------------------------
 
@@ -68,6 +68,13 @@ ALTER TABLE `calon_siswa`
   ADD PRIMARY KEY (`id`);
 
 --
+-- Indexes for table `users`
+--
+ALTER TABLE `users`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `username` (`username`);
+
+--
 -- AUTO_INCREMENT for dumped tables
 --
 
@@ -76,6 +83,12 @@ ALTER TABLE `calon_siswa`
 --
 ALTER TABLE `calon_siswa`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `users`
+--
+ALTER TABLE `users`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
