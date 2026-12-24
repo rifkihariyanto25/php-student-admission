@@ -8,6 +8,17 @@ if (mysqli_fetch_row(mysqli_query($db, 'SELECT 1 FROM users LIMIT 1'))) {
 
 $username = '';
 $err = [];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && input('aksi') === 'hapus') {
+    wajib_login();
+    proses(function () {
+        $id = (int) input('id');
+        if ($id === $_SESSION['id']) {
+            throw new AturanDilanggar('Anda tidak dapat menghapus akun sendiri.');
+        }
+        jalankan('DELETE FROM users WHERE id = ?', [$id]);
+        return 'Akun admin dihapus.';
+    }, 'register.php');
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
     $username = input('username');
@@ -48,4 +59,14 @@ halaman_awal('Buat Akun Admin', '../');
     <?= $salah('confirm_password') ?>
     <button type="submit" class="btn">Simpan</button>
 </form>
+<?php if (sudah_login()): ?>
+    <div class="tabel sempit"><table>
+        <thead><tr><th>Akun admin</th><th>Tindakan</th></tr></thead>
+        <tbody><?php foreach (semua('SELECT id, username FROM users ORDER BY username') as $u): ?>
+            <tr><td><?= e($u['username']) ?></td><td><?php if ((int) $u['id'] !== $_SESSION['id']): ?>
+                <form method="post" data-konfirmasi="Hapus akun admin ini?"><?= csrf_field() ?><input type="hidden" name="aksi" value="hapus"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>"><button type="submit" class="btn btn-garis">Hapus <?= e($u['username']) ?></button></form>
+            <?php else: ?>Akun Anda<?php endif; ?></td></tr>
+        <?php endforeach; ?></tbody>
+    </table></div>
+<?php endif; ?>
 <?php halaman_akhir(); ?>

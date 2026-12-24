@@ -4,22 +4,32 @@ A web application for new student registration, using SMK Raden Umar Said Kudus,
 
 ## Features
 
-- Public registration form for prospective students, with server-side validation
-- Public applicant list (name and previous school only)
-- Admin login, password change, and creation of additional admins
-- Search, add, edit, and delete applicant data through the admin pages
+- Registration form with NISN, birth data, guardian, previous school, report score, and chosen major
+- Registration number, printable proof, and document upload (diploma, family card, birth certificate, photo)
+- Status check by registration number and birth date
+- Admin dashboard, search and filters, document review, correction requests, CSV export
+- Ranking by report score within each major quota, result announcement, and re-registration tracking
+- Settings for the registration period, majors, quotas, and the public applicant list
+
+## Flow
+
+1. The applicant registers and uploads documents.
+2. The committee checks them: complete, or needs correction with a note.
+3. The admin runs the selection, reviews it, and turns on the announcement.
+4. Accepted applicants come to re-register and the admin marks them.
 
 ## Security
 
-- Prepared statements for all queries that take user input
-- Output escaping and CSRF tokens on every form
-- Admin pages require login. Open registration is available only until the first admin exists.
+- Prepared statements, output escaping, and CSRF tokens
+- Login and status check are blocked for 15 minutes after five failures
+- Uploads are limited to 2 MB JPG, PNG, or PDF, checked by content, stored under random names, and served only to the owner or an admin
+- The `.htaccess` files block `uploads/`, `includes/`, `tests/`, and SQL files. They require Apache; on another server, block these paths in its configuration.
 
 ## Tech Stack
 
-- PHP 8.2+ with MySQLi
-- MySQL or MariaDB
-- HTML and CSS
+- PHP 8.2+ with MySQLi and fileinfo
+- MariaDB (as shipped with XAMPP)
+- HTML, CSS, and a little JavaScript
 
 ## Project Structure
 
@@ -30,12 +40,15 @@ A web application for new student registration, using SMK Raden Umar Said Kudus,
 | `list-siswa.php` | Public applicant list |
 | `admin/` | Login and data management |
 | `includes/` | Shared layout, form, and helpers |
+| `uploads/` | Uploaded documents (not committed) |
 | `config.php` | Database connection |
 | `psb.sql` | Schema and sample data |
+| `upgrade.sql` | Upgrade for an existing database |
+| `tests/logika.php` | Rule tests (`php tests/logika.php`) |
 
 ## Getting Started
 
-Prerequisites: PHP 8.2+ and MySQL, for example through XAMPP.
+Prerequisites: PHP 8.2+ and MariaDB, for example through XAMPP.
 
 1. Place the repository inside the `htdocs` folder.
 2. Create a `psb` database, then import `psb.sql`.
@@ -43,6 +56,8 @@ Prerequisites: PHP 8.2+ and MySQL, for example through XAMPP.
 4. Open `http://localhost/php-student-admission/` in a browser.
 5. Open the login page and create the first admin immediately.
 
-If you already have a database from an earlier version, import `upgrade-users.sql` once.
+If you already have a database from an earlier version, back it up and import `upgrade.sql`. Very old databases whose `users` table has no primary key also need `upgrade-users.sql` first.
+
+The seeded majors and quotas are examples. Check them in the admin settings before opening registration.
 
 The connection defaults to `root` without a password. Override it with the `DB_HOST`, `DB_USER`, `DB_PASS`, and `DB_NAME` environment variables.

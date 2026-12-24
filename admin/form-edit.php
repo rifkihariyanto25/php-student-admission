@@ -1,10 +1,9 @@
 <?php
 require_once __DIR__ . '/../includes/layout.php';
-require_once __DIR__ . '/../includes/siswa.php';
 wajib_login();
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-$data = $id ? mysqli_fetch_assoc(mysqli_execute_query($db, 'SELECT * FROM calon_siswa WHERE id = ?', [$id])) : null;
+$data = $id ? siswa($id) : null;
 if (!$data) {
     http_response_code(404);
     die('Data tidak ditemukan.');
@@ -15,15 +14,15 @@ $err = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
     $data = data_siswa_dari_post();
-    $err = validasi_siswa($data);
+    $err = validasi_siswa($data, false, $id);
     if (!$err) {
-        simpan_siswa($db, $data, $id);
+        simpan_siswa($data, $id);
         flash('Perubahan disimpan.');
-        redirect('list-siswa.php');
+        redirect('detail.php?id=' . $id);
     }
 }
 
 halaman_awal('Edit Pendaftar', '../');
 echo '<h1>Edit Pendaftar</h1>';
-form_siswa($data, $err, 'Simpan Perubahan');
+form_siswa($data, $err, 'Simpan perubahan', false);
 halaman_akhir();

@@ -1,6 +1,5 @@
 <?php
 require_once __DIR__ . '/../includes/layout.php';
-require_once __DIR__ . '/../includes/siswa.php';
 wajib_login();
 
 $data = [];
@@ -8,15 +7,15 @@ $err = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
     $data = data_siswa_dari_post();
-    $err = validasi_siswa($data);
+    $err = validasi_siswa($data, false);
     if (!$err) {
-        simpan_siswa($db, $data);
+        $id = simpan_siswa($data);
         flash('Pendaftar berhasil ditambahkan.');
-        redirect('list-siswa.php');
+        redirect('detail.php?id=' . $id);
     }
 }
 
 halaman_awal('Tambah Pendaftar', '../');
 echo '<h1>Tambah Pendaftar</h1>';
-form_siswa($data, $err, 'Simpan');
+form_siswa($data, $err, 'Simpan', false);
 halaman_akhir();

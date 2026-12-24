@@ -11,7 +11,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
     $username = input('username');
     $password = input('password');
-    $user = mysqli_fetch_assoc(mysqli_execute_query($db, 'SELECT id, username, password FROM users WHERE username = ?', [$username]));
+    $blokir = diblokir($username);
+    $user = $blokir ? null : baris('SELECT id, username, password FROM users WHERE username = ?', [$username]);
 
     if ($user && password_verify($password, $user['password'])) {
         session_regenerate_id(true);
@@ -20,8 +21,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['username'] = $user['username'];
         redirect('index.php');
     }
+    if (!$blokir) {
+        catat_gagal($username);
+    }
     // Pesan sengaja sama agar username terdaftar tidak bisa ditebak.
-    $err = 'Username atau password salah.';
+    $err = $blokir ? 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.' : 'Username atau password salah.';
 }
 
 $belumAdaAdmin = !mysqli_fetch_row(mysqli_query($db, 'SELECT 1 FROM users LIMIT 1'));

@@ -1,0 +1,63 @@
+<?php
+require_once __DIR__ . '/../includes/layout.php';
+wajib_login();
+
+$id = (int) ambil('id');
+$s = siswa($id);
+if (!$s) {
+    http_response_code(404);
+    die('Data tidak ditemukan.');
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    proses(function () use ($id) {
+        if (input('aksi') === 'ulang') {
+            tandai_daftar_ulang($id, input('sudah') === '1');
+            return 'Data daftar ulang disimpan.';
+        }
+        ubah_status($id, input('status'), input('catatan'));
+        return 'Status disimpan.';
+    }, 'detail.php?id=' . $id);
+}
+
+$berkas = berkas_siswa($id);
+halaman_awal('Detail Pendaftar', '../');
+?>
+<div class="sempit">
+    <h1><?= e($s['nama']) ?></h1>
+    <p><?= lencana($s['status']) ?></p>
+    <section class="kartu">
+        <h2>Data</h2>
+        <?php ringkasan_data($s); ?>
+        <p class="aksi"><a class="btn btn-garis" href="form-edit.php?id=<?= $id ?>">Edit data</a><a class="btn btn-garis" href="../cetak.php?id=<?= $id ?>">Cetak bukti</a></p>
+    </section>
+    <section class="kartu">
+        <h2>Berkas</h2>
+        <ul class="berkas">
+            <?php foreach (JENIS_BERKAS as $jenis => $label): ?>
+                <li><?= e($label) ?>: <?php if (isset($berkas[$jenis])): ?><a href="../berkas.php?id=<?= (int) $berkas[$jenis]['id'] ?>" target="_blank" rel="noopener">Buka</a><?php else: ?>belum diunggah<?php endif; ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+    <form method="post" class="form kartu">
+        <h2>Ubah status</h2>
+        <?= csrf_field() ?>
+        <label for="status">Status</label>
+        <select id="status" name="status"><?php foreach (STATUS as $k => $v): ?><option value="<?= $k ?>"<?= $k === $s['status'] ? ' selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?></select>
+        <label for="catatan">Catatan untuk siswa (wajib jika perlu diperbaiki)</label>
+        <textarea id="catatan" name="catatan" rows="3" maxlength="500"><?= e($s['catatan']) ?></textarea>
+        <button type="submit" class="btn btn-utama">Simpan status</button>
+    </form>
+    <?php if ($s['status'] === 'diterima'): ?>
+        <form method="post" class="kartu">
+            <h2>Daftar ulang</h2>
+            <?= csrf_field() ?><input type="hidden" name="aksi" value="ulang"><input type="hidden" name="sudah" value="<?= $s['daftar_ulang'] ? '0' : '1' ?>">
+            <p><?= $s['daftar_ulang'] ? 'Selesai pada ' . tanggal($s['daftar_ulang']) . '.' : 'Belum daftar ulang.' ?></p>
+            <button type="submit" class="btn btn-garis"><?= $s['daftar_ulang'] ? 'Batalkan tanda daftar ulang' : 'Tandai sudah daftar ulang' ?></button>
+        </form>
+    <?php endif; ?>
+    <form method="post" action="hapus.php" data-konfirmasi="Hapus data dan berkas pendaftar ini? Tindakan ini tidak dapat dibatalkan.">
+        <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button type="submit" class="btn btn-bahaya">Hapus pendaftar</button>
+    </form>
+</div>
+<?php halaman_akhir(); ?>

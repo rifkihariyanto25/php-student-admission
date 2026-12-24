@@ -1,0 +1,79 @@
+<?php
+// Uji aturan PSB. Membuat database sementara psb_test lalu menghapusnya.
+if (PHP_SAPI !== 'cli') {
+    exit;
+}
+$nama = 'psb_test';
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+$induk = mysqli_connect(getenv('DB_HOST') ?: 'localhost', getenv('DB_USER') ?: 'root', getenv('DB_PASS') ?: '');
+mysqli_query($induk, "DROP DATABASE IF EXISTS $nama");
+mysqli_query($induk, "CREATE DATABASE $nama");
+mysqli_select_db($induk, $nama);
+mysqli_multi_query($induk, file_get_contents(__DIR__ . '/../psb.sql'));
+while (mysqli_next_result($induk)) {}
+putenv("DB_NAME=$nama");
+$folder = sys_get_temp_dir() . '/psb_uji_' . getmypid();
+mkdir($folder);
+putenv("UPLOAD_DIR=$folder");
+require __DIR__ . '/../includes/siswa.php';
+
+$gagal = 0;
+function cek(string $n, bool $ok): void { global $gagal; echo ($ok ? 'ok    ' : 'GAGAL ') . $n . PHP_EOL; $gagal += !$ok; }
+function ditolak(callable $f, string $kata): bool
+{
+    try { $f(); } catch (AturanDilanggar $e) { return str_contains($e->getMessage(), $kata); }
+    return false;
+}
+
+$d = ['nisn' => '0012345678', 'nama' => 'Ani', 'tempat_lahir' => 'Kudus', 'tanggal_lahir' => '2011-03-04', 'jenis_kelamin' => 'perempuan', 'agama' => 'Islam',
+      'alamat' => 'Jl. Uji', 'telepon' => '081234567890', 'nama_wali' => 'Budi', 'sekolah_asal' => 'SMP Uji', 'nilai' => '80', 'jurusan_id' => '1'];
+cek('data lengkap sah', validasi_siswa($d) === []);
+cek('isian salah ditolak', count(validasi_siswa(['nisn' => '1', 'nilai' => '101', 'telepon' => 'x', 'tanggal_lahir' => '2026-02-30', 'jurusan_id' => '99'] + $d)) === 5);
+cek('data lama boleh kosong', validasi_siswa(array_merge($d, array_fill_keys(KOLOM_TAMBAHAN, '')), false) === []);
+$a = simpan_siswa($d);
+cek('nomor pendaftaran', preg_match('/^PSB-\d{4}-\d{4}$/', siswa($a)['nomor']) === 1);
+cek('NISN ganda ditolak', isset(validasi_siswa($d)['nisn']) && ditolak(fn () => simpan_siswa($d), 'sudah terdaftar'));
+$b = simpan_siswa(array_merge($d, ['nisn' => '0012345679', 'nama' => 'Beni', 'nilai' => '90']));
+$c = simpan_siswa(array_merge($d, ['nisn' => '0012345680', 'nama' => 'Cici', 'nilai' => '70']));
+
+cek('cek status cocok', cari_pendaftar(siswa($a)['nomor'], '2011-03-04') === $a);
+for ($i = 0; $i < 5; $i++) { ditolak(fn () => cari_pendaftar('PSB-0', '2000-01-01'), 'cocok'); }
+cek('tebakan dibatasi', ditolak(fn () => cari_pendaftar(siswa($a)['nomor'], '2011-03-04'), 'Terlalu banyak'));
+
+$tmp = "$folder/tmp";
+file_put_contents($tmp, "%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF");
+simpan_berkas($a, 'kk', ['error' => 0, 'tmp_name' => $tmp], 'copy');
+$lama = berkas_siswa($a)['kk']['file'];
+cek('berkas tersimpan', is_file("$folder/$lama"));
+simpan_berkas($a, 'kk', ['error' => 0, 'tmp_name' => $tmp], 'copy');
+cek('berkas diganti dan yang lama dihapus', !is_file("$folder/$lama") && count(berkas_siswa($a)) === 1);
+file_put_contents($tmp, '<?php echo 1;');
+cek('berkas bukan gambar atau PDF ditolak', ditolak(fn () => simpan_berkas($a, 'foto', ['error' => 0, 'tmp_name' => $tmp], 'copy'), 'harus berupa'));
+file_put_contents($tmp, '%PDF-1.4' . str_repeat('a', MAKS_BERKAS));
+clearstatcache();
+cek('berkas terlalu besar ditolak', ditolak(fn () => simpan_berkas($a, 'foto', ['error' => 0, 'tmp_name' => $tmp], 'copy'), '2 MB'));
+
+jalankan('UPDATE jurusan SET kuota = 1 WHERE id = 1');
+cek('catatan perbaikan wajib', ditolak(fn () => ubah_status($a, 'perbaikan', ''), 'diperbaiki'));
+foreach ([$a, $b] as $i) { ubah_status($i, 'terverifikasi', ''); }
+cek('seleksi', jalankan_seleksi() === 1);
+cek('nilai tertinggi diterima', siswa($b)['status'] === 'diterima' && siswa($a)['status'] === 'cadangan' && siswa($c)['status'] === 'baru');
+cek('hasil tersembunyi sebelum diumumkan', status_tampil(siswa($b)) === 'terverifikasi');
+cek('kuota penuh', ditolak(fn () => ubah_status($a, 'diterima', ''), 'penuh'));
+cek('daftar ulang hanya yang diterima', ditolak(fn () => tandai_daftar_ulang($a, true), 'diterima'));
+tandai_daftar_ulang($b, true);
+cek('status terkunci setelah daftar ulang', ditolak(fn () => ubah_status($b, 'ditolak', ''), 'daftar ulang'));
+jalankan('UPDATE pengaturan SET diumumkan = 1');
+cek('hasil tampil setelah diumumkan', status_tampil(siswa($b)) === 'diterima');
+cek('seleksi ulang ditolak setelah diumumkan', ditolak(fn () => jalankan_seleksi(), 'sudah diumumkan'));
+jalankan("UPDATE pengaturan SET tutup = '2000-01-01'");
+cek('pendaftaran ditutup', !pendaftaran_dibuka());
+cek('CSV aman', sel_csv('=1+1') === "'=1+1" && sel_csv('Ani') === 'Ani');
+hapus_siswa($a);
+cek('hapus menghapus berkas', !siswa($a) && count(glob("$folder/*")) === 1);
+
+array_map('unlink', glob("$folder/*"));
+rmdir($folder);
+mysqli_query($induk, "DROP DATABASE $nama");
+echo $gagal ? "$gagal uji gagal\n" : "Semua uji lolos\n";
+exit($gagal ? 1 : 0);
