@@ -2,6 +2,8 @@
 
 A web application for new student registration, using SMK Raden Umar Said Kudus, a vocational high school, as the case study. It is built with PHP without a framework.
 
+![Home page of the admission site](docs/beranda.png)
+
 ## Features
 
 - Registration form with NISN, birth data, guardian, previous school, report score, and chosen major
