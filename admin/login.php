@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['username'] = $user['username'];
         $_SESSION['peran'] = $user['peran'];
         catat('masuk');
-        redirect('index.php');
+        redirect($user['peran'] === 'guru' ? 'guru.php' : 'index.php');
     }
     if (!$blokir) {
         catat_gagal($username);

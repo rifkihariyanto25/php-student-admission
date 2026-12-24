@@ -45,15 +45,25 @@ halaman_awal('Detail pendaftar', '../');
     </section>
     </div>
     <div class="col-xl-5">
+    <?php if ($s['tes_jadwal']): ?><section class="kartu">
+        <h2>Tes jurusan</h2>
+        <p><?= e(waktu($s['tes_jadwal'])) ?>, <?= e($s['tes_tempat']) ?></p>
+        <?php if ($s['usulan']): ?><p class="mb-0">Usulan <?= e($s['usulan_oleh']) ?>: <strong><?= e(STATUS[$s['usulan']]) ?></strong>, nilai tes <?= e(nilai_tampil($s['nilai_tes'])) ?>.</p><?php endif; ?>
+    </section><?php endif; ?>
+    <?php if (in_array($s['status'], STATUS_HASIL, true)): ?><section class="kartu">
+        <h2>Keputusan</h2>
+        <p class="mb-0"><?= lencana($s['status']) ?> <?= pengaturan()['diumumkan'] ? 'Sudah diumumkan.' : 'Belum diumumkan.' ?></p>
+    </section><?php else: ?>
     <form method="post" class="form kartu">
-        <h2>Ubah status</h2>
+        <h2>Pemeriksaan berkas</h2>
         <?= csrf_field() ?>
         <label for="status">Status</label>
-        <select id="status" name="status"><?php foreach (STATUS as $k => $v): ?><option value="<?= $k ?>"<?= $k === $s['status'] ? ' selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?></select>
+        <select id="status" name="status"><?php foreach (array_intersect_key(STATUS, array_flip(STATUS_BERKAS)) as $k => $v): ?><option value="<?= $k ?>"<?= $k === $s['status'] ? ' selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?></select>
         <label for="catatan">Catatan untuk siswa (wajib jika perlu diperbaiki)</label>
         <textarea id="catatan" name="catatan" rows="3" maxlength="500"><?= e($s['catatan']) ?></textarea>
         <button type="submit" class="btn btn-utama">Simpan status</button>
     </form>
+    <?php endif; ?>
     <?php if ($s['status'] === 'diterima'): ?>
         <form method="post" class="kartu">
             <h2>Daftar ulang</h2>

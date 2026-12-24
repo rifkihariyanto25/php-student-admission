@@ -5,24 +5,25 @@ require_once __DIR__ . '/siswa.php';
 function halaman_awal(string $judul, string $akar = ''): void
 {
     $admin = $akar === '../' && sudah_login();
-    $menu = $admin
+    $guru = $admin && ($_SESSION['peran'] ?? '') === 'guru';
+    $menu = $guru ? ['admin/guru.php' => 'Siswa jurusan', 'admin/ganti-password.php' => 'Ganti password'] : ($admin
         ? ['admin/index.php' => 'Ringkasan', 'admin/list-siswa.php' => 'Pendaftar', 'admin/pengaturan.php' => 'Pengaturan', 'admin/ganti-password.php' => 'Ganti password']
-            + (superadmin() ? ['admin/statistik.php' => 'Statistik', 'admin/register.php' => 'Akun', 'admin/audit.php' => 'Log aktivitas', 'admin/cadangan.php' => 'Cadangan'] : [])
-        : ['index.php' => 'Beranda', 'cek-status.php' => 'Cek status'] + (pengaturan()['daftar_publik'] ? ['list-siswa.php' => 'Pendaftar'] : []);
+            + (superadmin() ? ['admin/persetujuan.php' => 'Persetujuan', 'admin/guru.php' => 'Tes jurusan', 'admin/statistik.php' => 'Statistik', 'admin/register.php' => 'Akun', 'admin/audit.php' => 'Log aktivitas', 'admin/cadangan.php' => 'Cadangan'] : [])
+        : ['index.php' => 'Beranda', 'cek-status.php' => 'Cek status'] + (pengaturan()['daftar_publik'] ? ['list-siswa.php' => 'Pendaftar'] : []));
     $kini = ($admin ? 'admin/' : '') . basename($_SERVER['SCRIPT_NAME']);
     // Halaman turunan tetap menandai menu induknya.
-    $kini = ['admin/detail.php' => 'admin/list-siswa.php', 'admin/form-edit.php' => 'admin/list-siswa.php', 'admin/form-daftar.php' => 'admin/list-siswa.php'][$kini] ?? $kini;
+    $kini = ['admin/detail.php' => 'admin/list-siswa.php', 'admin/form-edit.php' => 'admin/list-siswa.php', 'admin/form-daftar.php' => 'admin/list-siswa.php', 'admin/nilai.php' => 'admin/guru.php'][$kini] ?? $kini;
     $GLOBALS['tata_admin'] = $admin;
     $tautan = function () use ($menu, $akar, $kini) {
         foreach ($menu as $url => $label) {
-            if ($url === 'admin/statistik.php') {
+            if ($url === 'admin/persetujuan.php') {
                 echo '<li class="judul-grup">Superadmin</li>';
             }
             echo '<li class="nav-item"><a class="nav-link" href="' . $akar . $url . '"' . ($url === $kini ? ' aria-current="page"' : '') . '>' . e($label) . '</a></li>';
         }
     };
     $tema = '<button type="button" class="tombol-tema" data-tema hidden></button>';
-    $merek = '<a href="' . $akar . 'index.php" class="merek"><img src="' . $akar . 'logo.png" alt="" width="44" height="44"><span><strong>SMK RUS Kudus</strong><small>' . ($admin ? 'Panel panitia' : 'Penerimaan siswa baru') . '</small></span></a>';
+    $merek = '<a href="' . $akar . 'index.php" class="merek"><img src="' . $akar . 'logo.png" alt="" width="44" height="44"><span><strong>SMK RUS Kudus</strong><small>' . ($guru ? 'Panel guru' : ($admin ? 'Panel panitia' : 'Penerimaan siswa baru')) . '</small></span></a>';
     $pesan = flash();
     ?>
 <!DOCTYPE html>

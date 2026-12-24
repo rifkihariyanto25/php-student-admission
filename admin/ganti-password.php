@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/layout.php';
-wajib_login();
+wajib_login(true);
 
 $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         mysqli_execute_query($db, 'UPDATE users SET password = ? WHERE id = ?', [password_hash($baru, PASSWORD_DEFAULT), $_SESSION['id']]);
         session_regenerate_id(true);
         flash('Password berhasil diganti.');
-        redirect('index.php');
+        redirect('ganti-password.php');
     }
 }
 

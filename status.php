@@ -35,7 +35,7 @@ halaman_awal('Status Pendaftaran');
 ?>
 <div class="lebar-sedang">
     <h1>Halo, <?= e($s['nama']) ?></h1>
-    <?php tahapan(['Daftar', 'Pemeriksaan', 'Pengumuman', 'Daftar ulang'], $s['daftar_ulang'] && $status === 'diterima' ? 4 : ['baru' => 1, 'perbaikan' => 1, 'terverifikasi' => 2, 'diterima' => 3, 'cadangan' => 2, 'ditolak' => 2][$status]); ?>
+    <?php tahapan(['Daftar', 'Tes', 'Pengumuman', 'Daftar ulang'], $s['daftar_ulang'] && $status === 'diterima' ? 4 : ['baru' => 1, 'perbaikan' => 1, 'terverifikasi' => $s['tes_jadwal'] ? 2 : 1, 'diterima' => 3, 'cadangan' => 2, 'ditolak' => 2][$status]); ?>
     <section class="kartu kartu-status">
         <p>Nomor pendaftaran: <strong><?= e($s['nomor']) ?></strong></p>
         <p class="status-besar"><?= lencana($status) ?></p>
@@ -44,16 +44,25 @@ halaman_awal('Status Pendaftaran');
         <?php elseif ($status === 'baru'): ?>
             <p>Unggah semua berkas di bawah, lalu tunggu pemeriksaan panitia.</p>
         <?php elseif ($status === 'terverifikasi'): ?>
-            <p>Berkas sudah diperiksa. Tunggu pengumuman hasil seleksi.</p>
+            <?php if ($s['tes_jadwal'] && !$s['usulan'] && $s['status'] === 'terverifikasi'): ?>
+                <div class="notice peringatan"><strong>Anda dipanggil untuk tes jurusan <?= e($s['jurusan']) ?>.</strong><br>Waktu: <?= e(waktu($s['tes_jadwal'])) ?><br>Tempat: <?= e($s['tes_tempat']) ?><br>Bawa bukti pendaftaran.</div>
+            <?php elseif ($s['tes_jadwal']): ?>
+                <p>Tes sudah tercatat. Hasil seleksi diumumkan serentak. Buka halaman ini lagi setelah pengumuman.</p>
+            <?php else: ?>
+                <p>Berkas sudah lengkap. Tunggu panggilan tes dari guru jurusan.</p>
+            <?php endif; ?>
         <?php elseif ($status === 'cadangan'): ?>
             <p>Anda masuk daftar cadangan. Panitia akan menghubungi jika ada kursi kosong.</p>
         <?php elseif ($status === 'ditolak'): ?>
-            <p>Mohon maaf, Anda belum diterima. Terima kasih sudah mendaftar.</p>
-        <?php elseif ($s['daftar_ulang']): ?>
-            <p>Selamat. Daftar ulang sudah selesai pada <?= tanggal($s['daftar_ulang']) ?>.</p>
+            <div class="hasil gagal"><h2>Mohon maaf, Anda belum diterima</h2><p>Terima kasih sudah mendaftar. Tetap semangat.</p></div>
         <?php else: ?>
-            <p>Selamat, Anda diterima di jurusan <?= e($s['jurusan']) ?>. Segera daftar ulang.</p>
-            <?php if ($info): ?><p><?= nl2br(e($info)) ?></p><?php endif; ?>
+            <div class="hasil lolos"><h2>Selamat, Anda diterima</h2><p>Jurusan <?= e($s['jurusan']) ?></p></div>
+            <?php if ($s['daftar_ulang']): ?>
+                <p>Daftar ulang sudah selesai pada <?= tanggal($s['daftar_ulang']) ?>.</p>
+            <?php else: ?>
+                <p>Segera daftar ulang.</p>
+                <?php if ($info): ?><p><?= nl2br(e($info)) ?></p><?php endif; ?>
+            <?php endif; ?>
         <?php endif; ?>
         <p class="aksi tanpa-cetak"><a class="btn" href="cetak.php">Cetak bukti pendaftaran</a></p>
     </section>

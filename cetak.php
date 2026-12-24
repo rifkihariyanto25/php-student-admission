@@ -3,7 +3,7 @@ require_once __DIR__ . '/includes/layout.php';
 
 $id = sudah_login() && ambil('id') !== '' ? (int) ambil('id') : (int) ($_SESSION['siswa_id'] ?? 0);
 $s = $id ? siswa($id) : null;
-if (!$s) {
+if (!$s || !boleh_lihat($id)) {
     redirect('cek-status.php');
 }
 $status = status_tampil($s);

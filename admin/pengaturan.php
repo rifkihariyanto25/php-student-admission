@@ -29,9 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($buka && $tutup && $tutup < $buka) {
             throw new AturanDilanggar('Tanggal tutup tidak boleh sebelum tanggal buka.');
         }
-        jalankan('UPDATE pengaturan SET buka = ?, tutup = ?, diumumkan = ?, daftar_publik = ?, info_daftar_ulang = ? WHERE id = 1',
-            [$buka, $tutup, input('diumumkan') === '1' ? 1 : 0, input('daftar_publik') === '1' ? 1 : 0, mb_substr(input('info_daftar_ulang'), 0, 1000)]);
-        catat('simpan pengaturan', 'pengumuman ' . (input('diumumkan') === '1' ? 'ya' : 'tidak'));
+        jalankan('UPDATE pengaturan SET buka = ?, tutup = ?, daftar_publik = ?, info_daftar_ulang = ? WHERE id = 1',
+            [$buka, $tutup, input('daftar_publik') === '1' ? 1 : 0, mb_substr(input('info_daftar_ulang'), 0, 1000)]);
+        catat('simpan pengaturan');
         return 'Pengaturan disimpan.';
     }, 'pengaturan.php');
 }
@@ -47,7 +47,6 @@ halaman_awal('Pengaturan', '../');
         <label for="buka">Pendaftaran dibuka tanggal</label><input type="date" id="buka" name="buka" value="<?= e($p['buka']) ?>">
         <label for="tutup">Ditutup tanggal</label><input type="date" id="tutup" name="tutup" value="<?= e($p['tutup']) ?>">
         <small>Kosongkan keduanya jika pendaftaran selalu dibuka. Untuk menutup seketika, gunakan tombol di halaman Ringkasan.</small>
-        <label class="pilihan"><input type="checkbox" name="diumumkan" value="1"<?= $centang($p['diumumkan']) ?>> Umumkan hasil seleksi</label>
         <label class="pilihan"><input type="checkbox" name="daftar_publik" value="1"<?= $centang($p['daftar_publik']) ?>> Tampilkan daftar nama pendaftar ke publik</label>
         <label for="info_daftar_ulang">Petunjuk daftar ulang untuk siswa yang diterima</label>
         <textarea id="info_daftar_ulang" name="info_daftar_ulang" rows="4" maxlength="1000"><?= e($p['info_daftar_ulang']) ?></textarea>

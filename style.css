@@ -206,3 +206,13 @@ footer a, .tabel td a, .berkas a { display: inline-flex; align-items: center; mi
 }
 @media (min-width: 768px) { .tumpuk td[data-label="Asal sekolah"] { min-width: 11rem; } }
 @media (max-width: 767.98px) { .tumpuk td[data-label="No"] { display: none; } }
+
+/* Hasil seleksi dan daftar tes */
+.hasil { border-radius: .9rem; padding: 1.25rem; text-align: center; margin-bottom: 1rem; }
+.hasil h2 { font-size: 1.6rem; margin-bottom: .4rem; }
+.hasil p { margin: 0; }
+.hasil.lolos { background: #d9f2e1; color: #11512b; }
+.hasil.gagal { background: #fbe0de; color: #7f1d1d; }
+.centang { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+.centang input, .centang-semua input { width: 22px; height: 22px; }
+.centang-semua { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; margin-bottom: .5rem; cursor: pointer; }

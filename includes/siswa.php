@@ -13,6 +13,7 @@ const STATUS = [
     'ditolak' => 'Tidak diterima',
 ];
 const STATUS_HASIL = ['diterima', 'cadangan', 'ditolak'];
+const STATUS_BERKAS = ['baru', 'perbaikan', 'terverifikasi'];
 const JENIS_BERKAS = ['ijazah' => 'Ijazah atau surat keterangan lulus', 'kk' => 'Kartu keluarga', 'akta' => 'Akta kelahiran', 'foto' => 'Pas foto'];
 const TIPE_BERKAS = ['image/jpeg' => 'JPG', 'image/png' => 'PNG', 'application/pdf' => 'PDF'];
 const MAKS_BERKAS = 2 * 1024 * 1024;
@@ -150,7 +151,16 @@ function simpan_siswa(array $d, ?int $id = null): int
             $id = (int) mysqli_insert_id($db);
             jalankan("UPDATE calon_siswa SET nomor = CONCAT('PSB-', YEAR(dibuat), '-', LPAD(id, 4, '0')) WHERE id = ?", [$id]);
         } else {
+            $lama = siswa($id);
+            $pindah = $lama && (int) $lama['jurusan_id'] !== (int) $d['jurusan_id'];
+            if ($pindah && in_array($lama['status'], STATUS_HASIL, true)) {
+                throw new AturanDilanggar('Jurusan siswa yang sudah diputuskan tidak dapat diganti. Batalkan keputusannya terlebih dahulu.');
+            }
             jalankan('UPDATE calon_siswa SET ' . implode(' = ?, ', KOLOM_SISWA) . ' = ? WHERE id = ?', [...$nilai, $id]);
+            if ($pindah) {
+                // Tes dan usulan jurusan lama tidak berlaku lagi.
+                jalankan("UPDATE calon_siswa SET tes_jadwal = NULL, tes_tempat = '', nilai_tes = NULL, usulan = '', usulan_catatan = '', usulan_oleh = '' WHERE id = ?", [$id]);
+            }
         }
     } catch (mysqli_sql_exception $e) {
         if ($e->getCode() === 1062) {
@@ -175,6 +185,19 @@ function status_tampil(array $s): string
 function boleh_diubah(array $s): bool
 {
     return in_array($s['status'], ['baru', 'perbaikan'], true);
+}
+
+// Panitia: semua. Guru: hanya siswa jurusannya. Pendaftar: hanya dirinya.
+function boleh_lihat(int $siswaId): bool
+{
+    if ($siswaId === (int) ($_SESSION['siswa_id'] ?? 0)) {
+        return true;
+    }
+    $u = akun_aktif();
+    if (!$u || $u['peran'] !== 'guru') {
+        return (bool) $u;
+    }
+    return (bool) baris("SELECT 1 FROM calon_siswa WHERE id = ? AND jurusan_id = ? AND status NOT IN ('baru', 'perbaikan')", [$siswaId, $u['jurusan_id']]);
 }
 
 function cari_pendaftar(string $nomor, string $tanggalLahir): int
@@ -246,49 +269,144 @@ function dengan_kunci(callable $aksi): mixed
     }
 }
 
+// Panitia hanya mengatur pemeriksaan berkas. Keputusan diterima atau ditolak lewat usulan guru.
 function ubah_status(int $id, string $status, string $catatan): void
 {
-    if (!isset(STATUS[$status]) || mb_strlen($catatan) > 500) {
+    if (!in_array($status, STATUS_BERKAS, true) || mb_strlen($catatan) > 500) {
         throw new AturanDilanggar('Status atau catatan tidak sah (maksimal 500 karakter).');
     }
     if ($status === 'perbaikan' && $catatan === '') {
         throw new AturanDilanggar('Tulis apa yang harus diperbaiki.');
     }
-    dengan_kunci(function () use ($id, $status, $catatan) {
-        $s = siswa($id) ?? throw new AturanDilanggar('Data tidak ditemukan.');
-        if ($s['daftar_ulang'] && $status !== 'diterima') {
-            throw new AturanDilanggar('Batalkan tanda daftar ulang terlebih dahulu.');
-        }
-        if ($status === 'diterima' && $s['status'] !== 'diterima') {
-            $j = baris('SELECT kuota FROM jurusan WHERE id = ?', [$s['jurusan_id']]) ?? throw new AturanDilanggar('Siswa ini belum memilih jurusan.');
-            $isi = (int) baris("SELECT COUNT(*) AS n FROM calon_siswa WHERE jurusan_id = ? AND status = 'diterima'", [$s['jurusan_id']])['n'];
-            if ($isi >= $j['kuota']) {
-                throw new AturanDilanggar('Kuota jurusan sudah penuh.');
+    $s = siswa($id) ?? throw new AturanDilanggar('Data tidak ditemukan.');
+    if (in_array($s['status'], STATUS_HASIL, true)) {
+        throw new AturanDilanggar('Siswa ini sudah diputuskan. Superadmin harus membatalkan keputusan terlebih dahulu.');
+    }
+    jalankan('UPDATE calon_siswa SET status = ?, catatan = ? WHERE id = ?', [$status, $catatan, $id]);
+    if ($status !== 'terverifikasi') {
+        jalankan("UPDATE calon_siswa SET tes_jadwal = NULL, tes_tempat = '', nilai_tes = NULL, usulan = '', usulan_catatan = '', usulan_oleh = '' WHERE id = ?", [$id]);
+    }
+}
+
+// Siswa yang berkasnya lengkap, belum diputuskan, dan sesuai jurusan guru.
+function siswa_untuk_guru(int $id, ?int $jurusan): array
+{
+    $s = siswa($id);
+    if (!$s || ($jurusan !== null && (int) $s['jurusan_id'] !== $jurusan) || $s['status'] !== 'terverifikasi') {
+        throw new AturanDilanggar('Siswa tidak ada di daftar jurusan Anda atau sudah diputuskan.');
+    }
+    return $s;
+}
+
+function panggil_tes(array $id, string $jadwal, string $tempat, ?int $jurusan): int
+{
+    $t = DateTime::createFromFormat('!Y-m-d\TH:i', $jadwal);
+    if (!$t || $t->format('Y-m-d\TH:i') !== $jadwal || $t < new DateTime()) {
+        throw new AturanDilanggar('Isi waktu tes yang belum lewat.');
+    }
+    if ($tempat === '' || mb_strlen($tempat) > 100) {
+        throw new AturanDilanggar('Isi tempat tes (maksimal 100 karakter).');
+    }
+    if (!$id) {
+        throw new AturanDilanggar('Centang siswa yang akan dipanggil.');
+    }
+    // Semua diperiksa dulu agar tidak ada yang tersimpan setengah.
+    foreach ($id as $i) {
+        siswa_untuk_guru((int) $i, $jurusan);
+    }
+    foreach ($id as $i) {
+        jalankan('UPDATE calon_siswa SET tes_jadwal = ?, tes_tempat = ? WHERE id = ?', [$t->format('Y-m-d H:i:00'), $tempat, (int) $i]);
+    }
+    return count($id);
+}
+
+function usulkan(int $id, string $usulan, string $nilaiTes, string $catatan, string $guru, ?int $jurusan): void
+{
+    $s = siswa_untuk_guru($id, $jurusan);
+    if (!$s['tes_jadwal']) {
+        throw new AturanDilanggar('Panggil siswa untuk tes terlebih dahulu.');
+    }
+    if (!in_array($usulan, ['diterima', 'ditolak'], true) || mb_strlen($catatan) > 500) {
+        throw new AturanDilanggar('Pilih diterima atau tidak diterima. Catatan maksimal 500 karakter.');
+    }
+    $nilaiTes = str_replace(',', '.', $nilaiTes);
+    if ($nilaiTes !== '' && (!is_numeric($nilaiTes) || $nilaiTes < 0 || $nilaiTes > 100)) {
+        throw new AturanDilanggar('Nilai tes 0 sampai 100.');
+    }
+    jalankan('UPDATE calon_siswa SET usulan = ?, nilai_tes = ?, usulan_catatan = ?, usulan_oleh = ? WHERE id = ?',
+        [$usulan, $nilaiTes === '' ? null : $nilaiTes, $catatan, $guru, $id]);
+}
+
+function wajib_terkunci(): void
+{
+    if (pengaturan()['diumumkan']) {
+        throw new AturanDilanggar('Hasil sudah diumumkan. Kunci pengumuman terlebih dahulu.');
+    }
+}
+
+// Superadmin menyetujui usulan. Semua berhasil atau tidak sama sekali.
+function setujui_usulan(array $id): int
+{
+    wajib_terkunci();
+    if (!$id) {
+        throw new AturanDilanggar('Centang siswa yang usulannya disetujui.');
+    }
+    return dengan_kunci(function () use ($id) {
+        $setuju = [];
+        $tambah = [];
+        foreach (array_unique(array_map('intval', $id)) as $i) {
+            $s = siswa($i);
+            if (!$s || $s['status'] !== 'terverifikasi' || $s['usulan'] === '') {
+                throw new AturanDilanggar('Ada usulan yang sudah berubah. Muat ulang halaman.');
+            }
+            $setuju[$i] = $s['usulan'];
+            if ($s['usulan'] === 'diterima') {
+                $tambah[$s['jurusan_id']] = ($tambah[$s['jurusan_id']] ?? 0) + 1;
             }
         }
-        jalankan('UPDATE calon_siswa SET status = ?, catatan = ? WHERE id = ?', [$status, $catatan, $id]);
+        foreach ($tambah as $jurusan => $n) {
+            $j = baris("SELECT nama, kuota, (SELECT COUNT(*) FROM calon_siswa WHERE jurusan_id = jurusan.id AND status = 'diterima') AS isi FROM jurusan WHERE id = ?", [$jurusan]);
+            if (!$j || $j['isi'] + $n > $j['kuota']) {
+                throw new AturanDilanggar('Kuota ' . ($j['nama'] ?? 'jurusan') . ' penuh. Sisa kursi: ' . max(0, ($j['kuota'] ?? 0) - ($j['isi'] ?? 0)) . '.');
+            }
+        }
+        foreach ($setuju as $i => $status) {
+            jalankan("UPDATE calon_siswa SET status = ?, catatan = '' WHERE id = ?", [$status, $i]);
+        }
+        return count($setuju);
     });
 }
 
-// Peringkat per jurusan menurut nilai, lalu waktu daftar. Di luar kuota menjadi cadangan.
-function jalankan_seleksi(): int
+// Mengembalikan usulan ke guru untuk dinilai ulang.
+function kembalikan_usulan(int $id): void
 {
-    if (pengaturan()['diumumkan']) {
-        throw new AturanDilanggar('Hasil sudah diumumkan. Tutup pengumuman dahulu untuk menyeleksi ulang.');
+    wajib_terkunci();
+    jalankan("UPDATE calon_siswa SET usulan = '' WHERE id = ? AND status = 'terverifikasi'", [$id]);
+}
+
+function batalkan_keputusan(int $id): void
+{
+    wajib_terkunci();
+    $s = siswa($id) ?? throw new AturanDilanggar('Data tidak ditemukan.');
+    if ($s['daftar_ulang']) {
+        throw new AturanDilanggar('Batalkan tanda daftar ulang terlebih dahulu.');
     }
-    return dengan_kunci(function () {
-        $diterima = 0;
-        foreach (daftar_jurusan(false) as $j) {
-            $calon = semua("SELECT id FROM calon_siswa WHERE jurusan_id = ? AND status IN ('terverifikasi', 'diterima', 'cadangan')
-                ORDER BY daftar_ulang IS NULL, nilai DESC, dibuat, id", [$j['id']]);
-            foreach ($calon as $i => $c) {
-                $lolos = $i < $j['kuota'];
-                jalankan('UPDATE calon_siswa SET status = ? WHERE id = ?', [$lolos ? 'diterima' : 'cadangan', $c['id']]);
-                $diterima += (int) $lolos;
-            }
+    jalankan("UPDATE calon_siswa SET status = 'terverifikasi' WHERE id = ? AND status IN ('diterima', 'cadangan', 'ditolak')", [$id]);
+}
+
+// Satu kunci untuk semua siswa, sehingga hasil terbit serentak.
+function atur_pengumuman(bool $buka): void
+{
+    if ($buka) {
+        $belum = (int) baris("SELECT COUNT(*) AS n FROM calon_siswa WHERE status = 'terverifikasi'")['n'];
+        if ($belum) {
+            throw new AturanDilanggar($belum . ' siswa dengan berkas lengkap belum diputuskan. Selesaikan dulu agar semua hasil terbit bersamaan.');
         }
-        return $diterima;
-    });
+        if (!baris("SELECT 1 FROM calon_siswa WHERE status IN ('diterima', 'cadangan', 'ditolak') LIMIT 1")) {
+            throw new AturanDilanggar('Belum ada keputusan yang dapat diumumkan.');
+        }
+    }
+    jalankan('UPDATE pengaturan SET diumumkan = ? WHERE id = 1', [(int) $buka]);
 }
 
 function tandai_daftar_ulang(int $id, bool $sudah): void

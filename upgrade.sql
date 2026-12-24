@@ -71,3 +71,13 @@ CREATE TABLE IF NOT EXISTS `audit` (
   `detail` varchar(200) NOT NULL DEFAULT '',
   `ip` varchar(45) NOT NULL DEFAULT ''
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Tes jurusan, usulan guru, dan akun guru per jurusan.
+ALTER TABLE `calon_siswa`
+  ADD COLUMN IF NOT EXISTS `tes_jadwal` datetime NULL,
+  ADD COLUMN IF NOT EXISTS `tes_tempat` varchar(100) NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `nilai_tes` decimal(5,2) NULL,
+  ADD COLUMN IF NOT EXISTS `usulan` varchar(8) NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `usulan_catatan` varchar(500) NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `usulan_oleh` varchar(50) NOT NULL DEFAULT '';
+ALTER TABLE `users` ADD COLUMN IF NOT EXISTS `jurusan_id` int(11) NULL;

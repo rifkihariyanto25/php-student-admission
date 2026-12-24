@@ -22,19 +22,48 @@ function sudah_login(): bool
     return !empty($_SESSION['loggedin']);
 }
 
-// Dipakai di halaman folder admin/.
-function wajib_login(): void
+// Dipakai di halaman folder admin/. Guru hanya boleh di halaman yang mengizinkannya.
+function wajib_login(bool $guru = false): void
 {
     // Peran dan status akun dibaca ulang di setiap halaman.
-    $u = sudah_login() ? baris('SELECT peran FROM users WHERE id = ? AND aktif = 1', [$_SESSION['id']]) : null;
+    $u = akun_aktif();
     if (!$u) {
         $_SESSION = [];
         redirect('login.php');
     }
     $_SESSION['peran'] = $u['peran'];
+    $_SESSION['jurusan_id'] = (int) $u['jurusan_id'];
+    if ($u['peran'] === 'guru' && !$guru) {
+        if (basename($_SERVER['SCRIPT_NAME']) === 'index.php') {
+            redirect('guru.php');
+        }
+        http_response_code(403);
+        die('Halaman ini hanya untuk panitia.');
+    }
 }
 
-const PERAN = ['admin' => 'Panitia', 'superadmin' => 'Superadmin'];
+function akun_aktif(): ?array
+{
+    return sudah_login() ? baris('SELECT peran, jurusan_id FROM users WHERE id = ? AND aktif = 1', [$_SESSION['id']]) : null;
+}
+
+// Halaman guru juga dapat dibuka superadmin.
+function wajib_guru(): void
+{
+    wajib_login(true);
+    if (!in_array($_SESSION['peran'], ['guru', 'superadmin'], true)) {
+        http_response_code(403);
+        die('Halaman ini hanya untuk guru jurusan.');
+    }
+}
+
+// null berarti semua jurusan (superadmin).
+function jurusan_guru(): ?int
+{
+    return superadmin() ? null : (int) ($_SESSION['jurusan_id'] ?? 0);
+}
+
+const PERAN = ['admin' => 'Panitia', 'guru' => 'Guru jurusan', 'superadmin' => 'Superadmin'];
 
 function superadmin(): bool
 {
@@ -57,7 +86,7 @@ function catat(string $aksi, string $detail = ''): void
 }
 
 // Akun sendiri tidak dapat diubah dari sini, sehingga selalu tersisa satu superadmin.
-function ubah_akun(int $id, string $aksi, string $nilai = ''): string
+function ubah_akun(int $id, string $aksi, string $nilai = '', int $jurusan = 0): string
 {
     $u = baris('SELECT username, aktif FROM users WHERE id = ?', [$id]) ?? throw new AturanDilanggar('Akun tidak ditemukan.');
     if ($id === ($_SESSION['id'] ?? 0)) {
@@ -66,7 +95,7 @@ function ubah_akun(int $id, string $aksi, string $nilai = ''): string
     if ($aksi === 'hapus') {
         jalankan('DELETE FROM users WHERE id = ?', [$id]);
     } elseif ($aksi === 'peran' && isset(PERAN[$nilai])) {
-        jalankan('UPDATE users SET peran = ? WHERE id = ?', [$nilai, $id]);
+        jalankan('UPDATE users SET peran = ?, jurusan_id = ? WHERE id = ?', [$nilai, jurusan_akun($nilai, $jurusan), $id]);
     } elseif ($aksi === 'aktif') {
         jalankan('UPDATE users SET aktif = 1 - aktif WHERE id = ?', [$id]);
     } elseif ($aksi === 'sandi' && strlen($nilai) >= 8) {
@@ -76,6 +105,18 @@ function ubah_akun(int $id, string $aksi, string $nilai = ''): string
     }
     catat('akun ' . $aksi, $u['username'] . ($aksi === 'peran' ? ' ' . $nilai : ''));
     return 'Akun ' . $u['username'] . ' diperbarui.';
+}
+
+// Akun guru wajib punya jurusan. Peran lain tidak memakainya.
+function jurusan_akun(string $peran, int $jurusan): ?int
+{
+    if ($peran !== 'guru') {
+        return null;
+    }
+    if (!baris('SELECT 1 FROM jurusan WHERE id = ?', [$jurusan])) {
+        throw new AturanDilanggar('Pilih jurusan untuk akun guru.');
+    }
+    return $jurusan;
 }
 
 // Cadangan database dalam bentuk SQL. Berkas unggahan disalin terpisah dari folder uploads.

@@ -29,15 +29,16 @@ halaman_awal('Pendaftaran Siswa Baru');
     </div>
 </section>
 <section class="bagian">
-    <h2>Empat langkah mendaftar</h2>
+    <h2>Alur penerimaan</h2>
     <ol class="alur row g-3">
         <?php foreach ([
             'Isi formulir' => 'Siapkan NISN dan nilai rata-rata rapor. Anda langsung mendapat nomor pendaftaran.',
             'Unggah berkas' => 'Foto atau PDF, maksimal 2 MB per berkas.',
             'Tunggu pemeriksaan' => 'Panitia memeriksa berkas. Jika ada yang kurang, catatannya muncul di Cek status.',
-            'Lihat hasil' => 'Jika diterima, lakukan daftar ulang di sekolah.',
+            'Ikut tes jurusan' => 'Guru jurusan menjadwalkan tes. Waktu dan tempatnya muncul di Cek status.',
+            'Lihat hasil' => 'Hasil diumumkan serentak. Jika diterima, lakukan daftar ulang di sekolah.',
         ] as $judul => $isi): ?>
-            <li class="col-md-6 col-lg-3"><div class="kartu h-100"><h3><?= e($judul) ?></h3><p><?= e($isi) ?></p></div></li>
+            <li class="col-md-6 col-lg"><div class="kartu h-100"><h3><?= e($judul) ?></h3><p><?= e($isi) ?></p></div></li>
         <?php endforeach; ?>
     </ol>
 </section>

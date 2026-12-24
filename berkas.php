@@ -1,9 +1,9 @@
 <?php
 require_once __DIR__ . '/includes/siswa.php';
 
-// Hanya admin atau pemilik berkas yang boleh membuka.
+// Hanya panitia, guru jurusan terkait, atau pemilik berkas yang boleh membuka.
 $b = baris('SELECT * FROM berkas WHERE id = ?', [(int) ambil('id')]);
-if (!$b || (!sudah_login() && (int) $b['siswa_id'] !== (int) ($_SESSION['siswa_id'] ?? 0))) {
+if (!$b || !boleh_lihat((int) $b['siswa_id'])) {
     http_response_code(404);
     die('Berkas tidak ditemukan.');
 }

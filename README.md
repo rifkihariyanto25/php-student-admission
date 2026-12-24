@@ -8,7 +8,9 @@ A web application for new student registration, using SMK Raden Umar Said Kudus,
 - Registration number, printable proof, and document upload (diploma, family card, birth certificate, photo)
 - Status check by registration number and birth date
 - Admin dashboard, search and filters, document review, correction requests, CSV export
-- Ranking by report score within each major quota, result announcement, and re-registration tracking
+- Per-major teacher accounts that schedule entrance tests and propose accept or reject
+- Superadmin approval within quotas, and one announcement lock that publishes all results at once
+- Re-registration tracking
 - Settings for the registration period, majors, quotas, and the public applicant list
 - Superadmin: accounts and roles, statistics, activity log, database backup, and applicant deletion
 - Registration switch: one button on the admin summary page closes or reopens registration; the applicant form stays visible but locked, with a notice
@@ -17,14 +19,18 @@ A web application for new student registration, using SMK Raden Umar Said Kudus,
 
 1. The applicant registers and uploads documents.
 2. The committee checks them: complete, or needs correction with a note.
-3. The admin runs the selection, reviews it, and turns on the announcement.
-4. Accepted applicants come to re-register and the admin marks them.
+3. The teacher of the chosen major calls the applicant for a test, then proposes accepted or not accepted.
+4. The superadmin approves the proposals or returns them to the teacher.
+5. The superadmin unlocks the announcement. Every applicant sees their result at the same moment. The lock refuses to open while anyone with complete documents has no decision.
+6. Accepted applicants come to re-register and the committee marks them.
+
+Create one account per major on the accounts page, with the role "Guru jurusan".
 
 ## Security
 
 - Prepared statements, output escaping, and CSRF tokens
 - Login and status check are blocked for 15 minutes after five failures
-- Uploads are limited to 2 MB JPG, PNG, or PDF, checked by content, stored under random names, and served only to the owner or an admin
+- Uploads are limited to 2 MB JPG, PNG, or PDF, checked by content, stored under random names, and served only to the owner, the committee, or the teacher of that major
 - The `.htaccess` files block `uploads/`, `includes/`, `tests/`, and SQL files. They require Apache; on another server, block these paths in its configuration.
 
 ## Tech Stack

@@ -10,9 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             catat($buka ? 'buka pendaftaran' : 'tutup pendaftaran');
             return $buka ? 'Pendaftaran dibuka.' : 'Pendaftaran ditutup. Formulir peserta sekarang terkunci.';
         }
-        $n = jalankan_seleksi();
-        catat('seleksi', $n . ' diterima');
-        return 'Seleksi selesai. ' . $n . ' siswa diterima. Periksa hasilnya, lalu umumkan di Pengaturan.';
+        throw new AturanDilanggar('Permintaan tidak dikenal.');
     }, 'index.php');
 }
 
@@ -37,7 +35,7 @@ halaman_awal('Ringkasan', '../');
 </section>
 <div class="angka">
     <a href="list-siswa.php"><strong><?= array_sum($jumlah) ?></strong>Semua pendaftar</a>
-    <?php foreach (STATUS as $k => $v): ?><a href="list-siswa.php?status=<?= $k ?>"><strong><?= (int) ($jumlah[$k] ?? 0) ?></strong><?= e($v) ?></a><?php endforeach; ?>
+    <?php foreach (STATUS as $k => $v): if ($k === 'cadangan' && empty($jumlah[$k])) continue; ?><a href="list-siswa.php?status=<?= $k ?>"><strong><?= (int) ($jumlah[$k] ?? 0) ?></strong><?= e($v) ?></a><?php endforeach; ?>
 </div>
 <h2>Per jurusan</h2>
 <div class="row g-3 mb-4">
@@ -50,10 +48,11 @@ halaman_awal('Ringkasan', '../');
         </section></div>
     <?php endforeach; ?>
 </div>
-<section class="kartu">
-    <h2>Seleksi otomatis</h2>
-    <p>Siswa berstatus Berkas lengkap diurutkan per jurusan menurut nilai rapor. Yang masuk kuota menjadi Diterima, sisanya Cadangan.</p>
-    <form method="post" data-konfirmasi="Jalankan seleksi sekarang? Status Diterima dan Cadangan akan dihitung ulang."><?= csrf_field() ?><button type="submit" class="btn">Jalankan seleksi</button></form>
-</section>
+<?php $antre = (int) baris("SELECT COUNT(*) AS n FROM calon_siswa WHERE status = 'terverifikasi' AND usulan <> ''")['n']; ?>
+<?php if (superadmin()): ?><section class="kartu">
+    <h2>Persetujuan dan pengumuman</h2>
+    <p><?= $antre ?> usulan guru menunggu persetujuan.</p>
+    <a class="btn" href="persetujuan.php">Buka persetujuan</a>
+</section><?php endif; ?>
 <p class="aksi"><a class="btn btn-garis" href="form-daftar.php">Tambah pendaftar</a><a class="btn btn-garis" href="ekspor.php">Unduh data (CSV)</a></p>
 <?php halaman_akhir(); ?>

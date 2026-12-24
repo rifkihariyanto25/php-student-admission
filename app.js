@@ -83,3 +83,9 @@ document.querySelectorAll('form').forEach(form => {
   label.append(kotak, ' Tampilkan password');
   isian[isian.length - 1].after(label);
 });
+
+// Centang semua baris dalam formulir yang sama.
+document.querySelectorAll('[data-semua]').forEach(semua => {
+  semua.closest('label').hidden = false;
+  semua.addEventListener('change', () => [...semua.form.elements].filter(k => k.name === 'id[]').forEach(k => { k.checked = semua.checked; }));
+});

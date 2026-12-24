@@ -10,7 +10,7 @@ if (!$pertama) {
 $username = '';
 $err = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$pertama && input('aksi') !== '') {
-    proses(fn () => ubah_akun((int) input('id'), input('aksi'), input('nilai')), 'register.php');
+    proses(fn () => ubah_akun((int) input('id'), input('aksi'), input('nilai'), (int) input('jurusan_id')), 'register.php');
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
@@ -29,8 +29,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $err['confirm_password'] = 'Konfirmasi password tidak sama.';
     }
 
+    $jurusanId = null;
+    try {
+        $jurusanId = jurusan_akun($peran, (int) input('jurusan_id'));
+    } catch (AturanDilanggar $e) {
+        $err['jurusan_id'] = $e->getMessage();
+    }
+
     if (!$err) {
-        jalankan('INSERT INTO users (username, password, peran) VALUES (?, ?, ?)', [$username, password_hash($password, PASSWORD_DEFAULT), $peran]);
+        jalankan('INSERT INTO users (username, password, peran, jurusan_id) VALUES (?, ?, ?, ?)', [$username, password_hash($password, PASSWORD_DEFAULT), $peran, $jurusanId]);
         catat('akun baru', $username . ' ' . $peran);
         flash('Akun ' . $username . ' berhasil dibuat.');
         redirect($pertama ? 'login.php' : 'register.php');
@@ -38,20 +45,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $salah = fn ($k) => isset($err[$k]) ? '<span class="error">' . e($err[$k]) . '</span>' : '';
-halaman_awal($pertama ? 'Buat Superadmin' : 'Akun', '../');
+$jurusan = daftar_jurusan(false);
+$namaJurusan = array_column($jurusan, 'nama', 'id');
+$pilihJurusan = function (int $terpilih, string $atribut) use ($jurusan) {
+    echo '<select name="jurusan_id" ' . $atribut . '><option value="">Jurusan (khusus guru)</option>';
+    foreach ($jurusan as $j) {
+        echo '<option value="' . (int) $j['id'] . '"' . ((int) $j['id'] === $terpilih ? ' selected' : '') . '>' . e($j['nama']) . '</option>';
+    }
+    echo '</select>';
+};
+halaman_awal($pertama ? 'Buat superadmin' : 'Akun', '../');
 ?>
-<h1><?= $pertama ? 'Buat akun superadmin' : 'Akun panitia dan superadmin' ?></h1>
+<h1><?= $pertama ? 'Buat akun superadmin' : 'Akun panitia, guru, dan superadmin' ?></h1>
 <?php if (!$pertama): ?>
-    <p>Panitia mengelola pendaftar dan pengaturan. Superadmin juga mengelola akun, statistik, log, cadangan, dan penghapusan data.</p>
+    <p>Panitia memeriksa berkas. Guru jurusan memanggil tes dan mengusulkan hasil. Superadmin menyetujui, mengumumkan, dan mengelola akun serta data.</p>
     <div class="row g-3 mb-4">
-    <?php foreach (semua('SELECT id, username, peran, aktif FROM users ORDER BY username') as $u): $id = (int) $u['id']; $sendiri = $id === $_SESSION['id']; ?>
+    <?php foreach (semua('SELECT id, username, peran, jurusan_id, aktif FROM users ORDER BY username') as $u): $id = (int) $u['id']; $sendiri = $id === $_SESSION['id']; ?>
         <div class="col-md-6 col-xl-4"><section class="kartu h-100 mb-0">
             <h2><?= e($u['username']) ?></h2>
-            <p><span class="lencana"><?= e(PERAN[$u['peran']] ?? $u['peran']) ?></span> <span class="lencana <?= $u['aktif'] ? 's-diterima' : 's-ditolak' ?>"><?= $u['aktif'] ? 'Aktif' : 'Nonaktif' ?></span></p>
+            <p><span class="lencana"><?= e((PERAN[$u['peran']] ?? $u['peran']) . ($u['peran'] === 'guru' ? ' ' . ($namaJurusan[$u['jurusan_id']] ?? '') : '')) ?></span> <span class="lencana <?= $u['aktif'] ? 's-diterima' : 's-ditolak' ?>"><?= $u['aktif'] ? 'Aktif' : 'Nonaktif' ?></span></p>
             <?php if ($sendiri): ?><p class="mb-0 redup">Akun Anda.</p><?php else:
                 $awal = '<form method="post" class="baris-akun"%s>' . csrf_field() . '<input type="hidden" name="id" value="' . $id . '"><input type="hidden" name="aksi" value="%s">'; ?>
                 <?= sprintf($awal, '', 'peran') ?>
                     <select name="nilai" aria-label="Peran <?= e($u['username']) ?>"><?php foreach (PERAN as $k => $v): ?><option value="<?= $k ?>"<?= $k === $u['peran'] ? ' selected' : '' ?>><?= $v ?></option><?php endforeach; ?></select>
+                    <?php $pilihJurusan((int) $u['jurusan_id'], 'aria-label="Jurusan ' . e($u['username']) . '"'); ?>
                     <button type="submit" class="btn btn-garis">Simpan peran</button></form>
                 <?= sprintf($awal, '', 'sandi') ?>
                     <input type="password" name="nilai" minlength="8" required autocomplete="new-password" placeholder="Password baru" aria-label="Password baru <?= e($u['username']) ?>">
@@ -80,6 +97,9 @@ halaman_awal($pertama ? 'Buat Superadmin' : 'Akun', '../');
     <?php if (!$pertama): ?>
         <label for="peran">Peran</label>
         <select id="peran" name="peran"><?php foreach (PERAN as $k => $v): ?><option value="<?= $k ?>"><?= $v ?></option><?php endforeach; ?></select>
+        <label for="jurusan_id">Jurusan</label>
+        <?php $pilihJurusan((int) input('jurusan_id'), 'id="jurusan_id"'); ?>
+        <?= $salah('jurusan_id') ?>
     <?php endif; ?>
     <button type="submit" class="btn btn-utama">Simpan</button>
 </form>
