@@ -71,3 +71,7 @@ If you already have a database from an earlier version, back it up and import `u
 The seeded majors and quotas are examples. Check them in the admin settings before opening registration.
 
 The connection defaults to `root` without a password. Override it with the `DB_HOST`, `DB_USER`, `DB_PASS`, and `DB_NAME` environment variables.
+
+## License
+
+Copyright (c) 2021 Rifki Aditya Hariyanto. All rights reserved. See [LICENSE](LICENSE).
